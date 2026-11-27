@@ -76,21 +76,14 @@
       <div class="t-head">
         <div>
           <b>Teacher</b>
-          <span class="t-sub" id="aiStatus">Free AI · watches the whole game</span>
         </div>
         <button class="btn icon t-close" id="closeChat" aria-label="Close teacher">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
       <div class="log" id="log" aria-live="polite"></div>
-      <div class="chips" id="chips">
-        <button data-q="Look at the cards I have selected right now. What would complete them, and is it possible?">My selection</button>
-        <button data-q="Give me a small nudge toward a trio on the board, without just telling me the answer.">Nudge me</button>
-        <button data-q="How am I doing in this game so far? What should I practise?">How am I doing?</button>
-        <button data-q="Quickly recap the rules with a tip for spotting trios faster.">Rules + tips</button>
-      </div>
       <form class="ask" id="askForm" autocomplete="off">
-        <input id="askInput" maxlength="500" placeholder="Ask about your move, the board, the rules…" aria-label="Ask the teacher">
+        <input id="askInput" maxlength="500" placeholder="Ask the teacher…" aria-label="Ask the teacher">
         <button class="btn send" aria-label="Send">
           <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
         </button>

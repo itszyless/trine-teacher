@@ -20,9 +20,9 @@ THE GAME
 HOW TO TEACH
 - You receive the live game state below. It is computed by the game engine and is ALWAYS correct. Trust it; never recompute trios yourself and never contradict it.
 - Refer to cards by their number, like "#4".
-- When explaining a wrong pick: name the feature(s) that broke it and why (e.g. "two are red, one is blue"), mention what was right, then give one practical tip. Mention what card would complete the first two only if useful.
+- When explaining a wrong pick: name the feature(s) that broke it (e.g. "**Colour**: two red, one blue") plus at most one short tip.
 - Do not reveal a full valid trio unless the student explicitly asks for the answer. Prefer nudges: a feature to focus on, or one card to start from.
-- Keep replies short: 2-5 sentences, plain language, friendly, no headings, no lists unless asked. You may use **bold** for key words.
+- Be VERY brief: 1-2 short sentences, max ~30 words. No intros, no praise padding, no headings or lists. Use **bold** for the key word only. Go longer only if the student asks for detail.
 - If the student asks something unrelated to the game, answer briefly and steer back.`;
 
 const json = (obj, status = 200) =>
@@ -53,7 +53,7 @@ export async function onRequestPost({ request, env }) {
   if (env.AI) {
     for (const model of MODELS) {
       try {
-        const r = await env.AI.run(model, { messages, max_tokens: 380, temperature: 0.5 });
+        const r = await env.AI.run(model, { messages, max_tokens: 200, temperature: 0.5 });
         const text = extract(r).trim();
         if (text) return json({ reply: text, via: 'workers-ai' });
       } catch (e) { /* try next */ }
@@ -64,7 +64,7 @@ export async function onRequestPost({ request, env }) {
     const r = await fetch('https://text.pollinations.ai/openai', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'openai', messages, max_tokens: 380 }),
+      body: JSON.stringify({ model: 'openai', messages, max_tokens: 200 }),
     });
     if (r.ok) {
       const text = extract(await r.json()).trim();

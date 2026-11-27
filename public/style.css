@@ -117,8 +117,9 @@ svg { display: block; }
 @media (hover: hover) { .card:hover { transform: translateY(-2px); border-color: var(--muted); } }
 .card:focus-visible { border-color: var(--ink); }
 .card.sel { transform: translateY(-5px) scale(1.02); border-color: var(--sel); box-shadow: 0 0 0 2px var(--sel), 0 14px 26px -14px rgba(0,0,0,.45); }
-.card.hint { animation: hint 1.2s var(--ease) infinite; }
-@keyframes hint { 0%,100% { box-shadow: 0 0 0 2px var(--c2), var(--shadow); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c2) 30%, transparent), var(--shadow); } }
+.card.hint { border-color: var(--c2); box-shadow: 0 0 0 3px var(--c2), var(--shadow); animation: hint 1.1s var(--ease) infinite; }
+.card.hint::after { content: "hint"; position: absolute; top: 0; right: 0; background: var(--c2); color: #16171a; font: 700 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 4px 6px; }
+@keyframes hint { 0%,100% { box-shadow: 0 0 0 3px var(--c2), var(--shadow); } 50% { box-shadow: 0 0 0 3px var(--c2), 0 0 0 10px color-mix(in srgb, var(--c2) 28%, transparent), var(--shadow); } }
 .card.bad { animation: shake .45s var(--ease); border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 @keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 .card.good { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); animation: leave .5s .18s var(--ease) forwards; }

@@ -34,7 +34,7 @@
       if (uniq === 3) return { name, ok: true, text: 'all different' };
       const odd = v.find((x) => v.filter((y) => y === x).length === 1);
       const pair = v.find((x) => v.filter((y) => y === x).length === 2);
-      return { name, ok: false, text: `two ${VALS[i][pair]}, one ${VALS[i][odd]}`, pair: VALS[i][pair], odd: VALS[i][odd] };
+      return { name, ok: false, text: i === 0 ? `two cards have ${VALS[i][pair]}, one has ${VALS[i][odd]}` : `two ${VALS[i][pair]}, one ${VALS[i][odd]}`, pair: VALS[i][pair], odd: VALS[i][odd] };
     });
   }
 
@@ -66,18 +66,18 @@
   const narrow = () => matchMedia('(max-width: 900px)').matches;
 
   // ---------- state ----------
-  let deck, board, sel, stats, t0, tick, over, portrait = false, seen = new Set(), events, chat, hintIdx, lastWrong;
+  let deck, board, sel, stats, t0, tick, over, portrait = false, seen = new Set(), events, chat, hintIdx, hinted = [], lastWrong;
 
   function newGame() {
     deck = shuffle(ALL.map((k) => k.slice()));
     board = deck.splice(0, 12);
-    sel = []; stats = { trios: 0, misses: 0, hints: 0 }; over = false; events = []; chat = []; hintIdx = 0; lastWrong = null;
+    sel = []; stats = { trios: 0, misses: 0, hints: 0 }; over = false; events = []; chat = []; hintIdx = 0; hinted = []; lastWrong = null;
     seen = new Set();
     t0 = Date.now(); clearInterval(tick); tick = setInterval(updateTime, 1000);
     logEl.innerHTML = '';
     closeOverlay('end');
     note('New game · 81 cards shuffled, 12 dealt');
-    say(`Hi! I'm watching the table with you. Find **three cards** where each feature (number, colour, shape, shading) is either **all the same** or **all different**. Pick a wrong trio and I'll show you exactly which feature broke it. Ask me anything, any time.`);
+    say('Find 3 cards where each feature is **all same** or **all different**. Ask me anything.');
     ensurePlayable();
     render();
     updateStats();
@@ -110,13 +110,16 @@
     const gap = r.width < 520 ? 7 : r.width < 900 ? 10 : 12;
     let best = null;
     for (const ar of [1.45, 0.69]) {
-      for (let cols = 1; cols <= n; cols++) {
+      // like a real table: always 3 rows (or 3 columns on tall screens), never gaps
+      const opts = n % 3 === 0 ? [...new Set([n / 3, 3])] : Array.from({ length: n }, (_, i) => i + 1);
+      for (const cols of opts) {
         const rows = Math.ceil(n / cols);
         let w = (r.width - gap * (cols - 1)) / cols;
         let h = (r.height - gap * (rows - 1)) / rows;
         if (w <= 0 || h <= 0) continue;
         if (w / h > ar) w = h * ar; else h = w / ar;
-        const area = w * h * (ar > 1 ? 1.06 : 1); // slight preference for landscape cards
+        // prefer full rectangles like a real table (3x4, 3x5, 3x6) and landscape cards
+        const area = w * h * (ar > 1 ? 1.06 : 1);
         if (!best || area > best.area) best = { area, w, h, cols, ar };
       }
     }
@@ -146,6 +149,7 @@
       el.setAttribute('aria-pressed', sel.includes(i));
       el.innerHTML = `<span class="num">${i + 1}</span>${cardSvg(k, portrait)}`;
       if (sel.includes(i)) el.classList.add('sel');
+      if (hinted.includes(i)) el.classList.add('hint');
       if (!seen.has(id)) { el.classList.add('enter'); el.style.setProperty('--d', newCount++ * 45 + 'ms'); seen.add(id); }
       frag.appendChild(el);
     });
@@ -179,21 +183,19 @@
     locked = true;
     const idx = sel.slice();
     const cs = idx.map((i) => board[i]);
-    clearHints();
     if (isTrio(...cs)) {
+      clearHints();
       stats.trios++;
       const a = analyse(cs);
       events.push(`Found trio #${idx.map((i) => i + 1).join(', #')} (${a.map((x) => `${x.name}: ${x.text}`).join('; ')})`);
       moveMsg(cs, true);
-      const diff = a.filter((x) => x.text === 'all different').length;
-      say(`Nice! ${a.map((x) => `${cap(x.name)} **${x.text}**`).join(' · ')}.${diff === 4 ? ' All four different — the hardest kind to see.' : ''}`, 'good');
       idx.forEach((i) => { const el = cardEl(i); el.classList.remove('sel'); el.classList.add('good'); });
       updateStats('found');
       setTimeout(() => {
         const sorted = idx.slice().sort((x, y) => y - x);
         if (board.length > 12 || !deck.length) sorted.forEach((i) => board.splice(i, 1));
         else idx.forEach((i) => { board[i] = deck.shift(); });
-        sel = []; hintIdx = 0;
+        sel = [];
         ensurePlayable();
         render(); updateStats(); locked = false;
       }, 650);
@@ -219,30 +221,26 @@
   }
 
   function localWrongExplanation(w) {
-    const lines = w.broken.map((b) => `**${cap(b.name)}** breaks it: two are ${b.pair}, one is ${b.odd}.`);
-    const rest = analyse(w.cs).filter((x) => x.ok).map((x) => `${x.name} (${x.text})`);
-    let s = lines.join(' ') + ' Each feature must be all the same or all different.';
-    if (rest.length) s += ` You did get ${rest.join(', ')} right.`;
-    s += `\nCards #${w.idx[0] + 1} and #${w.idx[1] + 1} need exactly **${desc(w.fix)}** to finish them — ${w.fixPos >= 0 ? "and that card is on the table. Can you spot it?" : "which isn't on the table right now."}`;
-    return s;
+    return w.broken.map((b) => `**${cap(b.name)}**: ${b.text}.`).join(' ') + ' Needs all same or all different.';
   }
 
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
   // ---------- hints ----------
-  function clearHints() { boardEl.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint')); }
+  function clearHints() { hinted = []; hintIdx = 0; boardEl.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint')); }
   $('hintBtn').addEventListener('click', () => {
     if (over || locked) return;
     const t = trios(board);
     if (!t.length) return;
-    const pick = t[0];
-    if (hintIdx >= 2) { say('You already have two cards highlighted — the third one is the card that completes them. Picture it, then find it.'); return; }
+    // keep hinting the same trio until it's found
+    const pick = (hinted.length && t.find((x) => hinted.every((h) => x.includes(h)))) || t[0];
+    if (hintIdx >= 2) { hinted.forEach((h) => { const el = cardEl(h); if (el) { el.classList.remove('hint'); void el.offsetWidth; el.classList.add('hint'); } }); return; }
     const i = pick[hintIdx];
     stats.hints++;
     hintIdx++;
+    hinted.push(i);
     const el = cardEl(i); if (el) el.classList.add('hint');
     events.push(`Used a hint (card #${i + 1} highlighted)`);
-    note(`Hint ${hintIdx}: card ${i + 1} is part of a trio`);
   });
 
   // ---------- chat ----------
@@ -296,10 +294,8 @@
       const j = await res.json().catch(() => ({}));
       if (!res.ok || !j.reply) throw new Error(j.error || 'no reply');
       reply = j.reply;
-      $('aiStatus').textContent = 'Free AI · watches the whole game';
     } catch (e) {
       reply = opts.fallback || "I couldn't reach the AI just now, so here's what I know: the table and your stats are up top, and every trio needs each feature to be all-same or all-different. Try asking again in a moment.";
-      $('aiStatus').textContent = 'AI offline · using built-in explanations';
     }
     pending--;
     typing.remove();
@@ -314,7 +310,6 @@
     $('askInput').value = '';
     askAI(v);
   });
-  $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) askAI(b.textContent === 'My selection' && !sel.length ? 'I have nothing selected. Which features should I look at first when scanning the table?' : b.dataset.q); });
 
   // ---------- mobile sheet / toast ----------
   function openChat() { teacherEl.classList.add('open'); scrim.classList.add('open'); dot.classList.remove('on'); hideToast(); setTimeout(() => logEl.scrollTo({ top: logEl.scrollHeight }), 50); }
