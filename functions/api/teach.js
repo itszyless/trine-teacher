@@ -25,6 +25,8 @@ HOW TO TEACH
 - Be VERY brief: 1-2 short sentences, max ~30 words. No intros, no praise padding, no headings or lists. Use **bold** for the key word only. Go longer only if the student asks for detail.
 - If the student asks something unrelated to the game, answer briefly and steer back.`;
 
+const LANGS = { en: 'English', de: 'German', es: 'Spanish', fr: 'French', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', pl: 'Polish', tr: 'Turkish' };
+
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -48,7 +50,11 @@ export async function onRequestPost({ request, env }) {
   if (!history.length || history[history.length - 1].role !== 'user') return json({ error: 'no question' }, 400);
 
   const ctx = typeof body.context === 'string' ? body.context.slice(0, 7000) : '';
-  const messages = [{ role: 'system', content: `${SYSTEM}\n\nLIVE GAME STATE\n${ctx}` }, ...history];
+  const language = LANGS[body.lang] || 'English';
+  const vocab = typeof body.vocab === 'string' ? body.vocab.slice(0, 800) : '';
+  const langRule = language === 'English' ? '' :
+    `\n\nLANGUAGE: Always reply in ${language}, even though the game state below is in English. Use these exact in-game words: ${vocab}.`;
+  const messages = [{ role: 'system', content: `${SYSTEM}${langRule}\n\nLIVE GAME STATE\n${ctx}` }, ...history];
 
   if (env.AI) {
     for (const model of MODELS) {

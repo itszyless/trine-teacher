@@ -1,41 +1,110 @@
-# Trine Teacher
+<p align="center">
+  <img src="docs/banner.svg" alt="Trine: learn the find-three-cards game by playing" width="100%">
+</p>
 
-Learn the classic "find three matching cards" pattern game by playing it, with a free AI teacher that watches the whole game.
+<p align="center">
+  <a href="https://trine-teacher.pages.dev"><b>Play it → trine-teacher.pages.dev</b></a>
+  &nbsp;·&nbsp; free &nbsp;·&nbsp; no sign-up &nbsp;·&nbsp; 9 languages &nbsp;·&nbsp; phone, tablet, desktop
+</p>
 
-**Live:** https://trine-teacher.pages.dev
+---
 
-## Rules
+Trine is a trainer for the classic pattern game where you hunt for three cards that "match". You learn by playing: every pick is checked straight away, every wrong pick shows exactly which feature broke, and a built-in teacher answers questions about your move, the table, or the whole game.
 
-81 cards, each with four features that have three options:
+<p align="center">
+  <img src="docs/desktop-dark.png" alt="Trine in dark mode: the table, live stats and the move log" width="100%">
+</p>
+
+## The rules in 30 seconds
+
+81 cards. Each card has **four features**, each with **three options**:
 
 | Feature | Options |
 | --- | --- |
-| Number | one, two, three |
-| Colour | red, blue, gold |
-| Shape | circle, triangle, square |
-| Shading | solid, striped, empty |
+| Number | one · two · three |
+| Colour | red · blue · gold |
+| Shape | circle · triangle · square |
+| Shading | solid · striped · empty |
 
-A **trio** is three cards where every feature is either all the same or all different across the three cards. 12 cards are dealt; if no trio is on the table, three more are added. The game ends when the deck is empty and no trio is left.
+A **trio** is three cards where, **for every feature**, the three cards are either **all the same** or **all different**. If two match and one doesn't, on any feature, it's not a trio.
 
-## Features
+12 cards are dealt in three rows. If there's no trio on the table, three more come out. The game ends when the deck is empty and no trio is left.
 
-- Count-up timer, trios found, misses, cards left in the deck
-- Wrong pick: the teacher explains which feature broke it and what card would have completed your first two
-- Chat with the teacher about your current selection, the board, or the whole game
-- Hints, dark/light toggle, works on phone, tablet and desktop, no scrolling
+> **Tip:** any two cards have exactly one card that completes them. Trine shows you that card as soon as you pick two.
 
-## How the AI works
+<p align="center">
+  <img src="docs/rules.png" alt="Rules screen with a valid and an invalid example" width="80%">
+</p>
 
-`functions/api/teach.js` is a Cloudflare Pages Function that calls **Cloudflare Workers AI** (Llama 3.3 70B, free daily allowance), falling back to the free keyless Pollinations API. The game engine computes every fact (valid trios, broken features, completing card) and sends it to the model, so the teacher never has to do the maths itself. If the AI can't be reached, the built-in explanation is shown instead.
+## What it does
 
-## Run locally
+- **Instant feedback.** Each pick in the log gets a four-cell strip (number, colour, shape, shading) marked *same*, *diff* or ✕, plus the exact values that broke it, e.g. `Colour: gold, red, gold`.
+- **A teacher that's watching.** After a wrong pick you get one short tip. Ask anything in the box: *"why was that wrong?"*, *"is there a trio with #4?"*, *"how am I doing?"*. It sees the whole game but won't spoil a trio unless you ask for the answer.
+- **Live stats.** Time, trios found, **Avg** (average time per trio, updating every second), misses, and cards left in the deck.
+- **Hints.** Highlights one card of a trio; press again for a second one.
+- **Real table layout.** Always full rows of three, like on a real table: 3×4, 3×5, 3×6.
+- **9 languages**, switched live in settings: English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski, Türkçe. The teacher replies in your language too.
+- **Light / dark / auto** theme, smooth animations, no scrolling, works on any screen size.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/mobile.png" alt="Phone layout with two cards selected"></td>
+    <td width="33%"><img src="docs/mobile-log.png" alt="Phone layout with the move log open"></td>
+    <td width="33%"><img src="docs/settings.png" alt="Settings in German with language and theme options"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Phone · the card you still need</sub></td>
+    <td align="center"><sub>Phone · move log</sub></td>
+    <td align="center"><sub>Settings · live language switch</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/desktop-light.png" alt="Light mode with hint highlights" width="100%">
+</p>
+
+## How the teacher works
+
+```
+browser ──POST /api/teach──▶ Cloudflare Pages Function ──▶ Workers AI (Llama 3.3 70B)
+   │                                                     └─▶ fallback: Pollinations (free, keyless)
+   └─ game engine computes every fact: valid trios, broken features, the completing card
+```
+
+Language models are bad at counting features, so they never have to: the game engine works out every fact and sends it with your question, and the model only phrases the explanation. If the AI is unreachable, the game keeps working and the log still shows exactly what broke.
+
+Everything runs on free tiers. There are no API keys in the browser and nothing to sign up for.
+
+## Project layout
+
+```
+public/
+  index.html        markup
+  style.css         theme tokens, layout, animations
+  app.js            game engine, rendering, log, settings
+  i18n.js           translations (add a language here)
+functions/api/
+  teach.js          AI endpoint (Cloudflare Pages Function)
+wrangler.toml       Pages config + Workers AI binding
+```
+
+## Run it locally
 
 ```sh
 npx wrangler pages dev
 ```
 
+Open http://localhost:8788. The AI endpoint uses your Cloudflare account's Workers AI binding, even locally.
+
+URL options: `?lang=de`, `?theme=dark`, and `?demo` (skips the rules screen).
+
 ## Deploy
 
 ```sh
+npx wrangler pages project create trine-teacher --production-branch main   # once
 npx wrangler pages deploy
 ```
+
+## Adding a language
+
+Copy the `en` block in [`public/i18n.js`](public/i18n.js), translate the strings, and add the language name to `LANGS` in [`functions/api/teach.js`](functions/api/teach.js) so the teacher replies in it.

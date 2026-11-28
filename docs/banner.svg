@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <defs>
+    <pattern id="s0" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="3.6" fill="#ff6369"/></pattern>
+    <pattern id="s1" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="3.6" fill="#7b93ff"/></pattern>
+    <pattern id="s2" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="3.6" fill="#f2bd4b"/></pattern>
+  </defs>
+  <rect width="1200" height="360" fill="#0e0f11"/>
+  <g font-family="Space Grotesk, Segoe UI, Helvetica, Arial, sans-serif">
+    <rect x="72" y="118" width="16" height="44" fill="#ff6369"/>
+    <rect x="94" y="126" width="16" height="36" fill="#7b93ff"/>
+    <rect x="116" y="134" width="16" height="28" fill="#f2bd4b"/>
+    <text x="150" y="162" font-size="64" font-weight="700" fill="#ecebe6" letter-spacing="-2">Trine</text>
+    <text x="74" y="214" font-size="22" fill="#8b8d94">Learn the find-three-cards game by playing,</text>
+    <text x="74" y="244" font-size="22" fill="#8b8d94">with a teacher that explains every move.</text>
+  </g>
+  <!-- three cards forming a trio: same number, all different colour/shape/shading -->
+  <g stroke-width="5">
+    <rect x="610" y="70" width="170" height="220" fill="#1b1d22" stroke="#2a2c32" stroke-width="2"/>
+    <circle cx="695" cy="140" r="30" fill="#ff6369" stroke="#ff6369"/>
+    <circle cx="695" cy="220" r="30" fill="#ff6369" stroke="#ff6369"/>
+    <rect x="800" y="70" width="170" height="220" fill="#1b1d22" stroke="#2a2c32" stroke-width="2"/>
+    <polygon points="885,110 917,166 853,166" fill="url(#s1)" stroke="#7b93ff"/>
+    <polygon points="885,192 917,248 853,248" fill="url(#s1)" stroke="#7b93ff"/>
+    <rect x="990" y="70" width="170" height="220" fill="#1b1d22" stroke="#2a2c32" stroke-width="2"/>
+    <rect x="1048" y="112" width="54" height="54" fill="none" stroke="#f2bd4b"/>
+    <rect x="1048" y="194" width="54" height="54" fill="none" stroke="#f2bd4b"/>
+  </g>
+  <rect x="1124" y="62" width="44" height="44" fill="#3ccf7a"/>
+  <path d="M1134 84 l8 8 l16 -16" fill="none" stroke="#0e0f11" stroke-width="5"/>
+</svg>

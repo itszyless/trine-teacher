@@ -2,20 +2,35 @@
 (() => {
   'use strict';
 
+  // ---------- language ----------
+  const L = window.I18N;
+  const params = new URLSearchParams(location.search);
+  let lang = (() => {
+    const q = params.get('lang');
+    if (q && L[q]) return q;
+    try { const s = localStorage.getItem('lang'); if (s && L[s]) return s; } catch (e) {}
+    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    return L[nav] ? nav : 'en';
+  })();
+  const T = (key, vars) => {
+    let s = (L[lang][key] ?? L.en[key] ?? key);
+    if (vars) for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+    return s;
+  };
+  const V = (f, v) => L[lang].vals[f][v];
+  const F = (f) => L[lang].feat[f];
+
   // ---------- card model ----------
-  const FEATS = ['number', 'colour', 'shape', 'shading'];
-  const VALS = [
-    ['one', 'two', 'three'],
-    ['red', 'blue', 'gold'],
-    ['circle', 'triangle', 'square'],
-    ['solid', 'striped', 'empty'],
-  ];
+  // card = [number, colour, shape, shading], each 0..2
+  const EN = [['one', 'two', 'three'], ['red', 'blue', 'gold'], ['circle', 'triangle', 'square'], ['solid', 'striped', 'empty']];
+  const FEATS_EN = ['number', 'colour', 'shape', 'shading'];
   const ALL = [];
   for (let n = 0; n < 3; n++) for (let c = 0; c < 3; c++) for (let s = 0; s < 3; s++) for (let f = 0; f < 3; f++) ALL.push([n, c, s, f]);
   const cid = (k) => k[0] * 27 + k[1] * 9 + k[2] * 3 + k[3];
   const isTrio = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
   const third = (a, b) => a.map((v, i) => (3 - ((v + b[i]) % 3)) % 3);
-  const desc = (k) => `${VALS[0][k[0]]} ${VALS[1][k[1]]} ${VALS[3][k[3]]} ${VALS[2][k[2]]}${k[0] ? 's' : ''}`;
+  const descEn = (k) => `${EN[0][k[0]]} ${EN[1][k[1]]} ${EN[3][k[3]]} ${EN[2][k[2]]}${k[0] ? 's' : ''}`;
+  const desc = (k) => `${V(0, k[0])} · ${V(1, k[1])} · ${V(3, k[3])} · ${V(2, k[2])}`;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function trios(cards) {
@@ -25,18 +40,16 @@
     return out;
   }
 
-  // per-feature breakdown of three cards
+  // per-feature breakdown: kind = same | diff | broken
   function analyse(cs) {
-    return FEATS.map((name, i) => {
+    return [0, 1, 2, 3].map((i) => {
       const v = cs.map((c) => c[i]);
-      const uniq = new Set(v).size;
-      if (uniq === 1) return { name, ok: true, text: `all ${VALS[i][v[0]]}` };
-      if (uniq === 3) return { name, ok: true, text: 'all different' };
-      const odd = v.find((x) => v.filter((y) => y === x).length === 1);
-      const pair = v.find((x) => v.filter((y) => y === x).length === 2);
-      return { name, ok: false, text: i === 0 ? `two cards have ${VALS[i][pair]}, one has ${VALS[i][odd]}` : `two ${VALS[i][pair]}, one ${VALS[i][odd]}`, pair: VALS[i][pair], odd: VALS[i][odd] };
+      const u = new Set(v).size;
+      return { i, v, kind: u === 1 ? 'same' : u === 3 ? 'diff' : 'broken' };
     });
   }
+  const analyseEn = (cs) => analyse(cs).map((a) => `${FEATS_EN[a.i]} = ${a.kind === 'same' ? 'all ' + EN[a.i][a.v[0]] : a.kind === 'diff' ? 'all different' : a.v.map((x) => EN[a.i][x]).join('/') + ' ✗ BROKEN'}`).join('; ');
+  const brokenLine = (a) => `${F(a.i)}: ${a.v.map((x) => V(a.i, x)).join(', ')}`;
 
   // ---------- svg ----------
   function shapeSvg(s, x, y, c, f) {
@@ -64,20 +77,23 @@
   const boardEl = $('board'), wrapEl = $('boardWrap'), logEl = $('log');
   const teacherEl = $('teacher'), scrim = $('scrim'), dot = document.querySelector('.dot');
   const narrow = () => matchMedia('(max-width: 900px)').matches;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>');
 
   // ---------- state ----------
-  let deck, board, sel, stats, t0, tick, over, portrait = false, seen = new Set(), events, chat, hintIdx, hinted = [], lastWrong;
+  let deck, board, sel, stats, t0, tick, over, portrait = false, seen = new Set();
+  let events, chat, log, hintIdx, hinted = [], lastWrong;
 
   function newGame() {
     deck = shuffle(ALL.map((k) => k.slice()));
     board = deck.splice(0, 12);
-    sel = []; stats = { trios: 0, misses: 0, hints: 0 }; over = false; events = []; chat = []; hintIdx = 0; hinted = []; lastWrong = null;
+    sel = []; stats = { trios: 0, misses: 0, hints: 0 }; over = false;
+    events = []; chat = []; log = []; hintIdx = 0; hinted = []; lastWrong = null;
     seen = new Set();
     t0 = Date.now(); clearInterval(tick); tick = setInterval(updateTime, 1000);
-    logEl.innerHTML = '';
     closeOverlay('end');
-    note('New game · 81 cards shuffled, 12 dealt');
-    say('Find 3 cards where each feature is **all same** or **all different**. Ask me anything.');
+    drawLog();
+    addLog({ t: 'note', k: 'newGame' });
     ensurePlayable();
     render();
     updateStats();
@@ -87,20 +103,25 @@
     while (!trios(board).length && deck.length) {
       board.push(...deck.splice(0, 3));
       events.push(`No trio among ${board.length - 3} cards, dealt 3 more`);
-      note(`No trio among ${board.length - 3} cards — dealt 3 more`);
+      addLog({ t: 'note', k: 'dealt', v: { n: board.length - 3 } });
     }
     if (!trios(board).length && !deck.length) endGame();
   }
 
+  // ---------- stats ----------
   function elapsed() { return Math.floor(((over ? over : Date.now()) - t0) / 1000); }
-  const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  function updateTime() { $('time').textContent = fmt(elapsed()); }
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+  function updateTime() {
+    const e = elapsed();
+    $('time').textContent = fmt(e);
+    $('avg').textContent = stats.trios ? fmt(Math.round(e / stats.trios)) : '–';
+  }
   function updateStats(bump) {
     $('found').textContent = stats.trios;
     $('misses').textContent = stats.misses;
     $('deckLeft').textContent = deck.length;
-    if (bump) { const el = $(bump); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     updateTime();
+    if (bump) for (const id of [].concat(bump)) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
 
   // ---------- board layout ----------
@@ -118,17 +139,15 @@
         let h = (r.height - gap * (rows - 1)) / rows;
         if (w <= 0 || h <= 0) continue;
         if (w / h > ar) w = h * ar; else h = w / ar;
-        // prefer full rectangles like a real table (3x4, 3x5, 3x6) and landscape cards
         const area = w * h * (ar > 1 ? 1.06 : 1);
         if (!best || area > best.area) best = { area, w, h, cols, ar };
       }
     }
     if (!best) return;
-    const cap = 1.0;
     boardEl.style.setProperty('--gap', gap + 'px');
     boardEl.style.setProperty('--cols', best.cols);
-    boardEl.style.setProperty('--cw', Math.floor(best.w * cap) + 'px');
-    boardEl.style.setProperty('--ch', Math.floor(best.h * cap) + 'px');
+    boardEl.style.setProperty('--cw', Math.floor(best.w) + 'px');
+    boardEl.style.setProperty('--ch', Math.floor(best.h) + 'px');
     const p = best.ar < 1;
     if (p !== portrait) {
       portrait = p;
@@ -145,7 +164,7 @@
       const el = document.createElement('button');
       el.className = 'card';
       el.dataset.i = i;
-      el.setAttribute('aria-label', `Card ${i + 1}: ${desc(k)}`);
+      el.setAttribute('aria-label', `${T('card', { n: i + 1 })}: ${desc(k)}`);
       el.setAttribute('aria-pressed', sel.includes(i));
       el.innerHTML = `<span class="num">${i + 1}</span>${cardSvg(k, portrait)}`;
       if (sel.includes(i)) el.classList.add('sel');
@@ -162,9 +181,11 @@
   function updateSelbar() {
     document.querySelectorAll('.slots i').forEach((s, i) => s.classList.toggle('on', i < sel.length));
     const t = $('selText');
-    if (!sel.length) t.textContent = 'Pick three cards that form a trio.';
-    else if (sel.length === 1) t.textContent = `Card ${sel[0] + 1}: ${desc(board[sel[0]])}`;
-    else if (sel.length === 2) t.textContent = `Completing card: ${desc(third(board[sel[0]], board[sel[1]]))}`;
+    if (sel.length === 2) {
+      const f = third(board[sel[0]], board[sel[1]]);
+      t.innerHTML = `<span>${esc(T('needs'))}</span>${mini(f)}<span class="sel-desc">${esc(desc(f))}</span>`;
+    } else if (sel.length === 1) t.textContent = `${T('card', { n: sel[0] + 1 })} · ${desc(board[sel[0]])}`;
+    else t.textContent = T('pick');
   }
 
   // ---------- picking ----------
@@ -183,14 +204,14 @@
     locked = true;
     const idx = sel.slice();
     const cs = idx.map((i) => board[i]);
+    const nums = idx.map((i) => '#' + (i + 1)).join(', ');
     if (isTrio(...cs)) {
       clearHints();
       stats.trios++;
-      const a = analyse(cs);
-      events.push(`Found trio #${idx.map((i) => i + 1).join(', #')} (${a.map((x) => `${x.name}: ${x.text}`).join('; ')})`);
-      moveMsg(cs, true);
+      events.push(`Found trio ${nums} (${analyseEn(cs)})`);
+      addLog({ t: 'move', cs, ok: true });
       idx.forEach((i) => { const el = cardEl(i); el.classList.remove('sel'); el.classList.add('good'); });
-      updateStats('found');
+      updateStats(['found', 'avg']);
       setTimeout(() => {
         const sorted = idx.slice().sort((x, y) => y - x);
         if (board.length > 12 || !deck.length) sorted.forEach((i) => board.splice(i, 1));
@@ -201,30 +222,21 @@
       }, 650);
     } else {
       stats.misses++;
-      const a = analyse(cs);
-      const broken = a.filter((x) => !x.ok);
       const fix = third(cs[0], cs[1]);
       const fixPos = board.findIndex((k) => cid(k) === cid(fix));
-      lastWrong = { idx, cs, broken, fix, fixPos };
-      events.push(`Wrong pick #${idx.map((i) => i + 1).join(', #')} — broke on ${broken.map((b) => `${b.name} (${b.text})`).join(', ')}`);
-      idx.forEach((i) => { const el = cardEl(i); el.classList.add('bad'); });
+      lastWrong = { idx, cs, fix, fixPos };
+      events.push(`Wrong pick ${nums} (${analyseEn(cs)})`);
+      idx.forEach((i) => cardEl(i).classList.add('bad'));
       updateStats('misses');
-      moveMsg(cs, false);
-      const local = localWrongExplanation(lastWrong);
-      toast(`${broken.map((b) => cap(b.name)).join(' & ')}: ${broken.map((b) => b.text).join(' / ')}`);
-      askAI(`I just picked cards #${idx.map((i) => i + 1).join(', #')} and it was NOT a trio. Explain what went wrong.`, { hidden: true, fallback: local, tone: 'bad' });
+      addLog({ t: 'move', cs, ok: false });
+      toast(analyse(cs).filter((a) => a.kind === 'broken').map(brokenLine).join(' · '));
+      askAI(`I picked ${nums} and it was NOT a trio. The game already showed me which feature broke. Give me ONE short tip (max 15 words) to avoid this next time.`, { hidden: true, quiet: true });
       setTimeout(() => {
-        idx.forEach((i) => { const el = cardEl(i); if (el) el.classList.remove('bad', 'sel'), el.setAttribute('aria-pressed', false); });
+        idx.forEach((i) => { const el = cardEl(i); if (el) { el.classList.remove('bad', 'sel'); el.setAttribute('aria-pressed', false); } });
         sel = []; updateSelbar(); locked = false;
       }, 700);
     }
   }
-
-  function localWrongExplanation(w) {
-    return w.broken.map((b) => `**${cap(b.name)}**: ${b.text}.`).join(' ') + ' Needs all same or all different.';
-  }
-
-  const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
   // ---------- hints ----------
   function clearHints() { hinted = []; hintIdx = 0; boardEl.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint')); }
@@ -232,75 +244,93 @@
     if (over || locked) return;
     const t = trios(board);
     if (!t.length) return;
-    // keep hinting the same trio until it's found
     const pick = (hinted.length && t.find((x) => hinted.every((h) => x.includes(h)))) || t[0];
     if (hintIdx >= 2) { hinted.forEach((h) => { const el = cardEl(h); if (el) { el.classList.remove('hint'); void el.offsetWidth; el.classList.add('hint'); } }); return; }
     const i = pick[hintIdx];
-    stats.hints++;
-    hintIdx++;
-    hinted.push(i);
+    stats.hints++; hintIdx++; hinted.push(i);
     const el = cardEl(i); if (el) el.classList.add('hint');
     events.push(`Used a hint (card #${i + 1} highlighted)`);
   });
 
-  // ---------- chat ----------
-  function md(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\n+/g, '<br>');
+  // ---------- log (re-rendered on language change) ----------
+  function entryHtml(e) {
+    if (e.t === 'note') return `<div class="note">${esc(T(e.k, e.v))}</div>`;
+    if (e.t === 'user') return `<div class="q">${esc(e.text)}</div>`;
+    if (e.t === 'ai') return `<div class="a">${md(e.text)}</div>`;
+    if (e.t === 'move') {
+      const a = analyse(e.cs);
+      const cells = a.map((x) => `<span class="f ${x.kind}"><small>${esc(F(x.i))}</small><b>${x.kind === 'broken' ? '✕' : esc(T(x.kind))}</b></span>`).join('');
+      const why = a.filter((x) => x.kind === 'broken').map((x) => `<div class="why">${esc(brokenLine(x))}</div>`).join('');
+      return `<div class="move ${e.ok ? 'good' : 'bad'}"><div class="mv">${e.cs.map(mini).join('')}<span class="mark">${e.ok ? '✓' : '✕'}</span></div><div class="feats">${cells}</div>${why}</div>`;
+    }
+    return '';
   }
-  function push(el) { logEl.appendChild(el); logEl.scrollTo({ top: logEl.scrollHeight, behavior: 'smooth' }); return el; }
-  function msg(cls, html) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; return push(d); }
-  function say(text, tone) { if (narrow() && !teacherEl.classList.contains('open')) dot.classList.add('on'); return msg('ai' + (tone ? ' ' + tone : ''), md(text)); }
-  function note(text) { return msg('note', md(text)); }
-  function moveMsg(cs, ok) { const d = document.createElement('div'); d.className = 'move ' + (ok ? 'good' : 'bad'); d.innerHTML = cs.map(mini).join('') + `<span class="mark">${ok ? '✓' : '✕'}</span>`; push(d); }
+  function drawLog() {
+    logEl.innerHTML = log.map(entryHtml).join('') || `<div class="empty">${esc(T('emptyLog'))}</div>`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function addLog(e) {
+    log.push(e);
+    logEl.querySelector('.empty')?.remove();
+    const tmp = document.createElement('div');
+    tmp.innerHTML = entryHtml(e);
+    const el = tmp.firstElementChild;
+    el.classList.add('pop');
+    const typing = logEl.querySelector('.typing');
+    typing ? logEl.insertBefore(el, typing) : logEl.appendChild(el);
+    logEl.scrollTo({ top: logEl.scrollHeight, behavior: 'smooth' });
+    if ((e.t === 'ai' || e.t === 'move') && narrow() && !teacherEl.classList.contains('open')) dot.classList.add('on');
+  }
 
+  // ---------- AI ----------
   function context() {
     const lines = [];
-    lines.push(`Time ${fmt(elapsed())} · trios found ${stats.trios} · misses ${stats.misses} · hints used ${stats.hints} · cards left in deck ${deck.length} · game ${over ? 'OVER' : 'in progress'}`);
+    lines.push(`Time ${fmt(elapsed())} · trios found ${stats.trios} · avg time per trio ${stats.trios ? fmt(Math.round(elapsed() / stats.trios)) : 'n/a'} · misses ${stats.misses} · hints used ${stats.hints} · cards left in deck ${deck.length} · game ${over ? 'OVER' : 'in progress'}`);
     lines.push(`TABLE (${board.length} cards, numbered as shown on screen):`);
-    board.forEach((k, i) => lines.push(`#${i + 1}: ${desc(k)}`));
+    board.forEach((k, i) => lines.push(`#${i + 1}: ${descEn(k)}`));
     const t = trios(board);
     lines.push(`[SECRET — only reveal as a nudge or if the student explicitly asks for the answer] Valid trios on the table: ${t.length}${t.length ? ' → ' + t.slice(0, 4).map((x) => x.map((i) => '#' + (i + 1)).join('+')).join(', ') : ''}`);
     if (sel.length) {
       const cs = sel.map((i) => board[i]);
-      lines.push(`CURRENT SELECTION: ${sel.map((i) => `#${i + 1} (${desc(board[i])})`).join(', ')}`);
+      lines.push(`CURRENT SELECTION: ${sel.map((i) => `#${i + 1} (${descEn(board[i])})`).join(', ')}`);
       if (sel.length === 2) {
         const f = third(cs[0], cs[1]);
         const pos = board.findIndex((k) => cid(k) === cid(f));
-        lines.push(`The only card that completes this pair: ${desc(f)} — ${pos >= 0 ? `it IS on the table as #${pos + 1} (secret unless asked)` : 'it is NOT on the table, so this pair cannot form a trio right now'}.`);
+        lines.push(`The only card that completes this pair: ${descEn(f)} — ${pos >= 0 ? `it IS on the table as #${pos + 1} (secret unless asked)` : 'it is NOT on the table, so this pair cannot form a trio right now'}.`);
       }
     } else lines.push('CURRENT SELECTION: none');
     if (lastWrong) {
       const w = lastWrong;
-      lines.push(`LAST WRONG PICK: ${w.idx.map((i, n) => `#${i + 1} (${desc(w.cs[n])})`).join(', ')}. Per feature: ${analyse(w.cs).map((x) => `${x.name} = ${x.text}${x.ok ? ' ✓' : ' ✗ BROKEN'}`).join('; ')}. The card that would have completed the first two: ${desc(w.fix)} (${w.fixPos >= 0 ? 'it is on the table' : 'not on the table'}). Note: card numbers may have shifted if cards were replaced since.`);
+      lines.push(`LAST WRONG PICK: ${w.idx.map((i, n) => `#${i + 1} (${descEn(w.cs[n])})`).join(', ')}. Per feature: ${analyseEn(w.cs)}. The card that would have completed the first two: ${descEn(w.fix)} (${w.fixPos >= 0 ? 'on the table' : 'not on the table'}).`);
     }
     if (events.length) lines.push('RECENT EVENTS (oldest first): ' + events.slice(-14).join(' | '));
     return lines.join('\n');
   }
+  function vocab() {
+    const d = L[lang];
+    return d.feat.map((f, i) => `${FEATS_EN[i]}=${f} (${EN[i].map((v, j) => `${v}=${d.vals[i][j]}`).join(', ')})`).join('; ');
+  }
 
-  let pending = 0;
   async function askAI(text, opts = {}) {
     chat.push({ role: 'user', content: text });
-    if (!opts.hidden) msg('user', md(text));
-    const typing = push(Object.assign(document.createElement('div'), { className: 'msg ai typing', innerHTML: '<i></i><i></i><i></i>' }));
-    pending++;
-    let reply;
+    if (!opts.hidden) addLog({ t: 'user', text });
+    const typing = document.createElement('div');
+    typing.className = 'typing'; typing.innerHTML = '<i></i><i></i><i></i>';
+    logEl.appendChild(typing);
+    logEl.scrollTo({ top: logEl.scrollHeight, behavior: 'smooth' });
+    let reply = null;
     try {
       const res = await fetch('/api/teach', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: chat.slice(-12), context: context() }),
+        body: JSON.stringify({ messages: chat.slice(-12), context: context(), lang, vocab: vocab() }),
         signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok || !j.reply) throw new Error(j.error || 'no reply');
-      reply = j.reply;
-    } catch (e) {
-      reply = opts.fallback || "I couldn't reach the AI just now, so here's what I know: the table and your stats are up top, and every trio needs each feature to be all-same or all-different. Try asking again in a moment.";
-    }
-    pending--;
+      if (res.ok && j.reply) reply = j.reply;
+    } catch (e) { /* offline */ }
     typing.remove();
-    chat.push({ role: 'assistant', content: reply });
-    say(reply, opts.tone);
+    if (reply) { chat.push({ role: 'assistant', content: reply }); addLog({ t: 'ai', text: reply }); }
+    else { chat.pop(); if (!opts.quiet) addLog({ t: 'ai', text: T('offline') }); }
   }
 
   $('askForm').addEventListener('submit', (e) => {
@@ -312,13 +342,13 @@
   });
 
   // ---------- mobile sheet / toast ----------
-  function openChat() { teacherEl.classList.add('open'); scrim.classList.add('open'); dot.classList.remove('on'); hideToast(); setTimeout(() => logEl.scrollTo({ top: logEl.scrollHeight }), 50); }
+  function openChat() { teacherEl.classList.add('open'); scrim.classList.add('open'); dot.classList.remove('on'); hideToast(); setTimeout(() => (logEl.scrollTop = logEl.scrollHeight), 50); }
   function closeChat() { teacherEl.classList.remove('open'); scrim.classList.remove('open'); }
   $('chatBtn').addEventListener('click', openChat);
   $('closeChat').addEventListener('click', closeChat);
   scrim.addEventListener('click', closeChat);
   let toastT;
-  function toast(text) { if (!narrow()) return; $('toastText').textContent = text; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, 4500); }
+  function toast(text) { if (!narrow()) return; $('toastText').textContent = text; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, 4000); }
   function hideToast() { $('toast').classList.remove('show'); }
   $('toastBtn').addEventListener('click', openChat);
 
@@ -327,33 +357,67 @@
   function closeOverlay(id) { const o = $(id); o.classList.remove('open'); o.setAttribute('aria-hidden', 'true'); }
   document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeOverlay(o.id); }));
   $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
+  $('settingsBtn').addEventListener('click', () => openOverlay('settings'));
   $('exGood').innerHTML = [[1, 0, 0, 0], [1, 1, 1, 1], [1, 2, 2, 2]].map(mini).join('');
   $('exBad').innerHTML = [[0, 0, 1, 0], [1, 0, 1, 0], [2, 1, 1, 0]].map(mini).join('');
 
+  function drawEndStats() {
+    const acc = stats.trios + stats.misses ? Math.round((stats.trios / (stats.trios + stats.misses)) * 100) : 100;
+    $('endStats').innerHTML = [[T('time'), fmt(elapsed())], [T('trios'), stats.trios], [T('avg'), stats.trios ? fmt(Math.round(elapsed() / stats.trios)) : '–'], [T('accuracy'), acc + '%'], [T('hints'), stats.hints]]
+      .map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('');
+  }
   function endGame() {
     if (over) return;
     over = Date.now();
     clearInterval(tick);
     events.push('Game over: deck empty, no trio left');
-    const acc = stats.trios + stats.misses ? Math.round((stats.trios / (stats.trios + stats.misses)) * 100) : 100;
-    $('endStats').innerHTML = [['Time', fmt(elapsed())], ['Trios', stats.trios], ['Accuracy', acc + '%'], ['Hints', stats.hints]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-    note('Deck empty and no trio left — game over');
+    drawEndStats();
+    addLog({ t: 'note', k: 'over' });
     setTimeout(() => openOverlay('end'), 500);
   }
   $('againBtn').addEventListener('click', newGame);
-  $('reviewBtn').addEventListener('click', () => { closeOverlay('end'); if (narrow()) openChat(); askAI('The game just ended. Give me a short review: what went well, which features tripped me up, and one thing to practise next time.'); });
-  $('newBtn').addEventListener('click', () => { if (stats.trios + stats.misses === 0 || over || confirm('Start a new game? This one will be lost.')) newGame(); });
+  $('reviewBtn').addEventListener('click', () => { closeOverlay('end'); if (narrow()) openChat(); askAI('The game just ended. Give me a short review (max 3 sentences): what went well, which feature tripped me up most, and one thing to practise.', { hidden: true }); });
+  $('newBtn').addEventListener('click', () => { if (stats.trios + stats.misses === 0 || over || confirm(T('confirmNew'))) newGame(); });
 
-  // ---------- theme ----------
-  $('themeBtn').addEventListener('click', () => {
-    const root = document.documentElement;
-    const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const next = cur === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch (e) {}
-    syncThemeColor();
+  // ---------- settings: language ----------
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T(el.dataset.t); });
+    document.querySelectorAll('[data-th]').forEach((el) => { el.innerHTML = T(el.dataset.th); });
+    document.querySelectorAll('[data-tt]').forEach((el) => { el.title = T(el.dataset.tt); el.setAttribute('aria-label', T(el.dataset.tt)); });
+    document.querySelectorAll('[data-tp]').forEach((el) => { el.placeholder = T(el.dataset.tp); el.setAttribute('aria-label', T(el.dataset.tp)); });
+    $('featList').innerHTML = [0, 1, 2, 3].map((i) => `<li><b>${esc(F(i))}</b>${L[lang].vals[i].map(esc).join(' · ')}</li>`).join('');
+    $('langs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
+    if (board) {
+      boardEl.querySelectorAll('.card').forEach((el) => el.setAttribute('aria-label', `${T('card', { n: +el.dataset.i + 1 })}: ${desc(board[+el.dataset.i])}`));
+      updateSelbar(); drawLog();
+      if (over) drawEndStats();
+    }
+  }
+  $('langs').innerHTML = Object.keys(L).map((k) => `<button data-v="${k}"><b>${k.toUpperCase()}</b>${esc(L[k].name)}</button>`).join('');
+  $('langs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    lang = b.dataset.v;
+    try { localStorage.setItem('lang', lang); } catch (err) {}
+    applyLang();
   });
-  function syncThemeColor() { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#f1efe9'; }
+
+  // ---------- settings: theme ----------
+  const root = document.documentElement;
+  const sysDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  function setTheme(v) {
+    if (v === 'auto') delete root.dataset.theme; else root.dataset.theme = v;
+    try { v === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', v); } catch (e) {}
+    syncTheme();
+  }
+  function syncTheme() {
+    const cur = root.dataset.theme || 'auto';
+    $('themeSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === cur));
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#f1efe9';
+  }
+  $('themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); });
+  $('themeBtn').addEventListener('click', () => setTheme((root.dataset.theme || (sysDark() ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', syncTheme);
 
   // ---------- keyboard ----------
   document.addEventListener('keydown', (e) => {
@@ -365,7 +429,9 @@
   });
 
   new ResizeObserver(() => layout()).observe(wrapEl);
+  applyLang();
   newGame();
-  syncThemeColor();
-  try { if (!localStorage.getItem('seenRules')) { openOverlay('rules'); localStorage.setItem('seenRules', '1'); } } catch (e) {}
+  drawLog();
+  syncTheme();
+  try { if (!params.has('demo') && !localStorage.getItem('seenRules')) { openOverlay('rules'); localStorage.setItem('seenRules', '1'); } } catch (e) {}
 })();
