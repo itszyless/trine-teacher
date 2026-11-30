@@ -155,3 +155,30 @@ window.I18N = {
     review: 'Değerlendirme iste', again: 'Tekrar oyna', language: 'Dil', light: 'Açık', dark: 'Koyu', auto: 'Sistem',
   },
 };
+
+/* Multiplayer strings */
+(() => {
+  const K = ['mp', 'yourName', 'hostGame', 'join', 'code', 'or', 'waiting', 'start', 'needTwo', 'leave', 'players', 'copyLink', 'copied',
+    'errFull', 'errNotFound', 'errStarted', 'errLost', 'errName', 'foundBy', 'missBy', 'joinedBy', 'leftBy', 'wins', 'tie', 'hostTag', 'you', 'connecting'];
+  const MP = {
+    en: ['Multiplayer', 'Your name', 'Host a game', 'Join', 'Code', 'or join with a code', 'Waiting for the host to start…', 'Start game', 'Need at least 2 players', 'Leave', 'Players', 'Copy invite link', 'Copied',
+      'That room is full (6 players).', 'No room with that code.', 'That game has already started.', 'Connection lost.', 'Enter a name first.', '{name} found a trio', '{name} missed', '{name} joined', '{name} left', '{name} wins!', 'It\'s a tie!', 'host', 'you', 'Connecting…'],
+    de: ['Mehrspieler', 'Dein Name', 'Spiel hosten', 'Beitreten', 'Code', 'oder mit Code beitreten', 'Warte, bis der Host startet…', 'Spiel starten', 'Mindestens 2 Spieler nötig', 'Verlassen', 'Spieler', 'Einladungslink kopieren', 'Kopiert',
+      'Der Raum ist voll (6 Spieler).', 'Kein Raum mit diesem Code.', 'Das Spiel läuft schon.', 'Verbindung verloren.', 'Gib zuerst einen Namen ein.', '{name} hat ein Trio gefunden', '{name} lag daneben', '{name} ist beigetreten', '{name} ist gegangen', '{name} gewinnt!', 'Unentschieden!', 'Host', 'du', 'Verbinde…'],
+    es: ['Multijugador', 'Tu nombre', 'Crear partida', 'Unirse', 'Código', 'o únete con un código', 'Esperando a que el anfitrión empiece…', 'Empezar partida', 'Se necesitan al menos 2 jugadores', 'Salir', 'Jugadores', 'Copiar enlace de invitación', 'Copiado',
+      'La sala está llena (6 jugadores).', 'No hay ninguna sala con ese código.', 'Esa partida ya ha empezado.', 'Conexión perdida.', 'Primero escribe un nombre.', '{name} encontró un trío', '{name} falló', '{name} se unió', '{name} salió', '¡Gana {name}!', '¡Empate!', 'anfitrión', 'tú', 'Conectando…'],
+    fr: ['Multijoueur', 'Ton nom', 'Créer une partie', 'Rejoindre', 'Code', 'ou rejoins avec un code', 'En attente du lancement par l\'hôte…', 'Lancer la partie', 'Il faut au moins 2 joueurs', 'Quitter', 'Joueurs', 'Copier le lien d\'invitation', 'Copié',
+      'La salle est pleine (6 joueurs).', 'Aucune salle avec ce code.', 'La partie a déjà commencé.', 'Connexion perdue.', 'Entre d\'abord un nom.', '{name} a trouvé un trio', '{name} s\'est trompé', '{name} a rejoint', '{name} est parti', '{name} gagne !', 'Égalité !', 'hôte', 'toi', 'Connexion…'],
+    it: ['Multigiocatore', 'Il tuo nome', 'Crea partita', 'Entra', 'Codice', 'o entra con un codice', 'In attesa che l\'host inizi…', 'Inizia partita', 'Servono almeno 2 giocatori', 'Esci', 'Giocatori', 'Copia link di invito', 'Copiato',
+      'La stanza è piena (6 giocatori).', 'Nessuna stanza con questo codice.', 'La partita è già iniziata.', 'Connessione persa.', 'Prima scrivi un nome.', '{name} ha trovato un tris', '{name} ha sbagliato', '{name} è entrato', '{name} è uscito', 'Vince {name}!', 'Pareggio!', 'host', 'tu', 'Connessione…'],
+    pt: ['Multijogador', 'Seu nome', 'Criar jogo', 'Entrar', 'Código', 'ou entre com um código', 'Aguardando o anfitrião começar…', 'Começar jogo', 'São precisos pelo menos 2 jogadores', 'Sair', 'Jogadores', 'Copiar link de convite', 'Copiado',
+      'A sala está cheia (6 jogadores).', 'Nenhuma sala com esse código.', 'Esse jogo já começou.', 'Conexão perdida.', 'Escreva um nome primeiro.', '{name} encontrou um trio', '{name} errou', '{name} entrou', '{name} saiu', '{name} venceu!', 'Empate!', 'anfitrião', 'você', 'Conectando…'],
+    nl: ['Multiplayer', 'Je naam', 'Spel hosten', 'Meedoen', 'Code', 'of doe mee met een code', 'Wachten tot de host start…', 'Spel starten', 'Minstens 2 spelers nodig', 'Verlaten', 'Spelers', 'Uitnodigingslink kopiëren', 'Gekopieerd',
+      'De kamer is vol (6 spelers).', 'Geen kamer met die code.', 'Dat spel is al begonnen.', 'Verbinding verbroken.', 'Vul eerst een naam in.', '{name} vond een trio', '{name} zat ernaast', '{name} doet mee', '{name} is weg', '{name} wint!', 'Gelijkspel!', 'host', 'jij', 'Verbinden…'],
+    pl: ['Gra wieloosobowa', 'Twoje imię', 'Załóż grę', 'Dołącz', 'Kod', 'lub dołącz kodem', 'Czekam, aż host zacznie…', 'Rozpocznij grę', 'Potrzeba co najmniej 2 graczy', 'Wyjdź', 'Gracze', 'Kopiuj link z zaproszeniem', 'Skopiowano',
+      'Pokój jest pełny (6 graczy).', 'Nie ma pokoju z tym kodem.', 'Ta gra już się zaczęła.', 'Utracono połączenie.', 'Najpierw wpisz imię.', '{name}: trójka!', '{name}: pomyłka', '{name} dołącza', '{name} wychodzi', 'Wygrywa {name}!', 'Remis!', 'host', 'ty', 'Łączenie…'],
+    tr: ['Çok oyunculu', 'Adın', 'Oyun kur', 'Katıl', 'Kod', 'ya da kodla katıl', 'Kurucunun başlatması bekleniyor…', 'Oyunu başlat', 'En az 2 oyuncu gerekli', 'Ayrıl', 'Oyuncular', 'Davet bağlantısını kopyala', 'Kopyalandı',
+      'Oda dolu (6 oyuncu).', 'Bu kodla oda yok.', 'Bu oyun zaten başladı.', 'Bağlantı koptu.', 'Önce bir ad yaz.', '{name} bir üçlü buldu', '{name} yanıldı', '{name} katıldı', '{name} ayrıldı', '{name} kazandı!', 'Berabere!', 'kurucu', 'sen', 'Bağlanıyor…'],
+  };
+  for (const lang in MP) K.forEach((k, i) => { window.I18N[lang][k] = MP[lang][i]; });
+})();

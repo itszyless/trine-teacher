@@ -4,3 +4,8 @@ compatibility_date = "2025-10-01"
 
 [ai]
 binding = "AI"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+script_name = "trine-rooms"

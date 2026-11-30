@@ -83,6 +83,8 @@
   // ---------- state ----------
   let deck, board, sel, stats, t0, tick, over, portrait = false, seen = new Set();
   let events, chat, log, hintIdx, hinted = [], lastWrong;
+  const MP = () => window.Trine && window.Trine.mp; // set by mp.js
+  const inMP = () => !!(MP() && MP().active());
 
   function newGame() {
     deck = shuffle(ALL.map((k) => k.slice()));
@@ -109,7 +111,11 @@
   }
 
   // ---------- stats ----------
-  function elapsed() { return Math.floor(((over ? over : Date.now()) - t0) / 1000); }
+  function elapsed() {
+    if (inMP()) return MP().elapsed();
+    return Math.floor(((over ? over : Date.now()) - t0) / 1000);
+  }
+  const deckLeft = () => (inMP() ? MP().deckLeft() : deck.length);
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
   function updateTime() {
     const e = elapsed();
@@ -119,7 +125,7 @@
   function updateStats(bump) {
     $('found').textContent = stats.trios;
     $('misses').textContent = stats.misses;
-    $('deckLeft').textContent = deck.length;
+    $('deckLeft').textContent = deckLeft();
     updateTime();
     if (bump) for (const id of [].concat(bump)) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
@@ -164,11 +170,13 @@
       const el = document.createElement('button');
       el.className = 'card';
       el.dataset.i = i;
+      el.dataset.id = id;
       el.setAttribute('aria-label', `${T('card', { n: i + 1 })}: ${desc(k)}`);
       el.setAttribute('aria-pressed', sel.includes(i));
       el.innerHTML = `<span class="num">${i + 1}</span>${cardSvg(k, portrait)}`;
       if (sel.includes(i)) el.classList.add('sel');
       if (hinted.includes(i)) el.classList.add('hint');
+      if (inMP()) MP().ring(el, id);
       if (!seen.has(id)) { el.classList.add('enter'); el.style.setProperty('--d', newCount++ * 45 + 'ms'); seen.add(id); }
       frag.appendChild(el);
     });
@@ -181,6 +189,7 @@
   function updateSelbar() {
     document.querySelectorAll('.slots i').forEach((s, i) => s.classList.toggle('on', i < sel.length));
     const t = $('selText');
+    if (inMP()) { t.innerHTML = MP().chips(); return; }
     if (sel.length === 2) {
       const f = third(board[sel[0]], board[sel[1]]);
       t.innerHTML = `<span>${esc(T('needs'))}</span>${mini(f)}<span class="sel-desc">${esc(desc(f))}</span>`;
@@ -192,8 +201,10 @@
   let locked = false;
   boardEl.addEventListener('click', (e) => {
     const el = e.target.closest('.card');
-    if (!el || locked || over) return;
+    if (!el) return;
     const i = +el.dataset.i;
+    if (inMP()) { MP().select(i, el); return; }
+    if (locked || over) return;
     if (sel.includes(i)) { sel = sel.filter((x) => x !== i); el.classList.remove('sel'); el.setAttribute('aria-pressed', false); updateSelbar(); return; }
     sel.push(i); el.classList.add('sel'); el.setAttribute('aria-pressed', true);
     updateSelbar();
@@ -241,7 +252,7 @@
   // ---------- hints ----------
   function clearHints() { hinted = []; hintIdx = 0; boardEl.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint')); }
   $('hintBtn').addEventListener('click', () => {
-    if (over || locked) return;
+    if (over || locked || (MP() && MP().any())) return;
     const t = trios(board);
     if (!t.length) return;
     const pick = (hinted.length && t.find((x) => hinted.every((h) => x.includes(h)))) || t[0];
@@ -257,6 +268,7 @@
     if (e.t === 'note') return `<div class="note">${esc(T(e.k, e.v))}</div>`;
     if (e.t === 'user') return `<div class="q">${esc(e.text)}</div>`;
     if (e.t === 'ai') return `<div class="a">${md(e.text)}</div>`;
+    if (e.t === 'move' && e.by) return `<div class="move good by" style="--pc:${e.color}"><div class="who"><i></i>${esc(T('foundBy', { name: e.by }))}</div><div class="mv">${e.cs.map(mini).join('')}</div></div>`;
     if (e.t === 'move') {
       const a = analyse(e.cs);
       const cells = a.map((x) => `<span class="f ${x.kind}"><small>${esc(F(x.i))}</small><b>${x.kind === 'broken' ? '✕' : esc(T(x.kind))}</b></span>`).join('');
@@ -355,7 +367,7 @@
   // ---------- overlays ----------
   function openOverlay(id) { const o = $(id); o.classList.add('open'); o.setAttribute('aria-hidden', 'false'); }
   function closeOverlay(id) { const o = $(id); o.classList.remove('open'); o.setAttribute('aria-hidden', 'true'); }
-  document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeOverlay(o.id); }));
+  document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if ((e.target === o && !o.dataset.lock) || e.target.closest('[data-close]')) closeOverlay(o.id); }));
   $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
   $('settingsBtn').addEventListener('click', () => openOverlay('settings'));
   $('exGood').innerHTML = [[1, 0, 0, 0], [1, 1, 1, 1], [1, 2, 2, 2]].map(mini).join('');
@@ -375,7 +387,7 @@
     addLog({ t: 'note', k: 'over' });
     setTimeout(() => openOverlay('end'), 500);
   }
-  $('againBtn').addEventListener('click', newGame);
+  $('againBtn').addEventListener('click', () => (MP() && MP().any() ? MP().again() : newGame()));
   $('reviewBtn').addEventListener('click', () => { closeOverlay('end'); if (narrow()) openChat(); askAI('The game just ended. Give me a short review (max 3 sentences): what went well, which feature tripped me up most, and one thing to practise.', { hidden: true }); });
   $('newBtn').addEventListener('click', () => { if (stats.trios + stats.misses === 0 || over || confirm(T('confirmNew'))) newGame(); });
 
@@ -391,7 +403,8 @@
     if (board) {
       boardEl.querySelectorAll('.card').forEach((el) => el.setAttribute('aria-label', `${T('card', { n: +el.dataset.i + 1 })}: ${desc(board[+el.dataset.i])}`));
       updateSelbar(); drawLog();
-      if (over) drawEndStats();
+      if (over && !inMP()) drawEndStats();
+      if (MP()) MP().refresh();
     }
   }
   $('langs').innerHTML = Object.keys(L).map((k) => `<button data-v="${k}"><b>${k.toUpperCase()}</b>${esc(L[k].name)}</button>`).join('');
@@ -424,9 +437,32 @@
     if (e.key === 'Escape') {
       document.querySelectorAll('.overlay.open').forEach((o) => closeOverlay(o.id));
       closeChat();
-      if (sel.length && !locked) { sel = []; boardEl.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel')); updateSelbar(); }
+      if (sel.length && !locked && !inMP()) { sel = []; boardEl.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel')); updateSelbar(); }
     }
   });
+
+  window.Trine = {
+    $, T, esc, cid, mini, addLog, openOverlay, closeOverlay, updateSelbar, newGame,
+    state: { get board() { return board; } },
+    bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); },
+    setSel(ids) {
+      sel = ids.map((x) => board.findIndex((k) => cid(k) === x)).filter((x) => x >= 0);
+      document.querySelectorAll('.slots i').forEach((s, n) => s.classList.toggle('on', n < sel.length));
+    },
+    setBoard(cards, ids, st) {
+      board = cards;
+      sel = ids.map((x) => board.findIndex((k) => cid(k) === x)).filter((x) => x >= 0);
+      stats = st;
+      render();
+      updateStats();
+    },
+    resetForMP() {
+      seen = new Set(); log = []; over = false; locked = false; hinted = []; hintIdx = 0; lastWrong = null;
+      drawLog();
+      addLog({ t: 'note', k: 'newGame' });
+      clearInterval(tick); tick = setInterval(updateTime, 1000);
+    },
+  };
 
   new ResizeObserver(() => layout()).observe(wrapEl);
   applyLang();
