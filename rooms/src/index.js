@@ -1,4 +1,4 @@
-// trine-rooms: one Durable Object per multiplayer room.
+// set-rooms: one Durable Object per multiplayer room.
 // The Pages app forwards WebSocket upgrades for /api/room/:code here.
 //
 // No accounts: each browser makes up a random `sid` and sends it when it connects. If the
@@ -7,7 +7,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 
-const COLORS = ['#7c3aed', '#ea580c', '#0d8a8a', '#db2777', '#3f3f46', '#4d7c0f'];
+const COLORS = ['#7c3aed', '#ea580c', '#0284c7', '#db2777', '#3f3f46', '#92400e'];
 const MAX_PLAYERS = 6;
 const SEAT_MS = 10 * 60_000; // how long a disconnected player keeps their seat
 const HOST_MS = 20_000; // how long the host may be gone before someone else can start games
@@ -16,14 +16,14 @@ const IDLE_MS = 6 * 3600_000; // a room nobody touches is deleted after this
 const ALL = [];
 for (let n = 0; n < 3; n++) for (let c = 0; c < 3; c++) for (let s = 0; s < 3; s++) for (let f = 0; f < 3; f++) ALL.push([n, c, s, f]);
 const cid = (k) => k[0] * 27 + k[1] * 9 + k[2] * 3 + k[3];
-const isTrio = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
+const isSet = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function hasTrio(cards) {
+function hasSet(cards) {
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) for (let k = j + 1; k < cards.length; k++)
-    if (isTrio(cards[i], cards[j], cards[k])) return true;
+    if (isSet(cards[i], cards[j], cards[k])) return true;
   return false;
 }
-// Take a found trio off the table. New cards (or the last three on the table) drop into the
+// Take a found set off the table. New cards (or the last three on the table) drop into the
 // gaps, so no other card moves while people are reaching for it. Same as settle() in app.js.
 function settle(board, ids, deck) {
   if (board.length <= 12 && deck.length) return board.map((k) => (ids.includes(cid(k)) ? deck.shift() : k));
@@ -176,8 +176,8 @@ export class Room extends DurableObject {
 
   ensurePlayable() {
     const g = this.g;
-    while (!hasTrio(g.board) && g.deck.length) g.board.push(...g.deck.splice(0, 3));
-    if (!hasTrio(g.board) && !g.deck.length) { g.phase = 'over'; g.over = Date.now(); g.players.forEach((p) => { p.sel = []; }); }
+    while (!hasSet(g.board) && g.deck.length) g.board.push(...g.deck.splice(0, 3));
+    if (!hasSet(g.board) && !g.deck.length) { g.phase = 'over'; g.over = Date.now(); g.players.forEach((p) => { p.sel = []; }); }
   }
 
   async check(p) {
@@ -185,7 +185,7 @@ export class Room extends DurableObject {
     const ids = p.sel.slice();
     const cards = ids.map((id) => g.board.find((k) => cid(k) === id));
     p.sel = [];
-    if (cards.every(Boolean) && isTrio(...cards)) {
+    if (cards.every(Boolean) && isSet(...cards)) {
       p.score++;
       this.broadcast({ type: 'found', by: p.id, ids });
       g.board = settle(g.board, ids, g.deck);
@@ -274,7 +274,7 @@ export class Room extends DurableObject {
 export default {
   async fetch(request, env) {
     const m = new URL(request.url).pathname.match(/^\/api\/room\/([A-HJ-NP-Z2-9]{5})$/);
-    if (!m) return new Response('trine-rooms', { status: 404 });
+    if (!m) return new Response('set-rooms', { status: 404 });
     try { return await env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(request); } catch (e) { return new Response('Room error', { status: 500 }); }
   },
 };

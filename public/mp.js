@@ -1,9 +1,9 @@
-/* Multiplayer client. Loaded after app.js; uses the hooks app.js exposes on window.Trine.
+/* Multiplayer client. Loaded after app.js; uses the hooks app.js exposes on window.SetGame.
    The server (rooms/src/index.js) owns the table. This side shows your own taps at once and
    keeps its seat through dropped connections, locked phones and reloads. */
 (() => {
   'use strict';
-  const A = window.Trine;
+  const A = window.SetGame;
   const { $, T, esc, cid } = A;
 
   const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -27,8 +27,8 @@
 
   // The seat is remembered per tab, so a reload comes back to it and two tabs are two players.
   const seat = {
-    get() { try { return JSON.parse(sessionStorage.getItem('trineSeat')); } catch (e) { return null; } },
-    set(v) { try { v ? sessionStorage.setItem('trineSeat', JSON.stringify(v)) : sessionStorage.removeItem('trineSeat'); } catch (e) {} },
+    get() { try { return JSON.parse(sessionStorage.getItem('setSeat')); } catch (e) { return null; } },
+    set(v) { try { v ? sessionStorage.setItem('setSeat', JSON.stringify(v)) : sessionStorage.removeItem('setSeat'); } catch (e) {} },
   };
   function setUrl(code) {
     const u = new URL(location.href);
@@ -144,7 +144,7 @@
         break;
       case 'event': if (inMP()) A.addLog({ t: 'note', k: m.k, v: { name: m.name } }); break;
       case 'found': {
-        flush(); // two trios in quick succession: show the first result before the second
+        flush(); // two sets in quick succession: show the first result before the second
         const p = player(m.by);
         m.ids.forEach((id) => {
           mp.leaving.add(id);
@@ -196,7 +196,7 @@
       return;
     }
     if (!prev || prev.phase === 'lobby' || prev.t0 !== g.t0) enterGame();
-    A.setBoard(g.board, p ? p.sel : [], { trios: p ? p.score : 0, misses: p ? p.misses : 0 });
+    A.setBoard(g.board, p ? p.sel : [], { sets: p ? p.score : 0, misses: p ? p.misses : 0 });
     renderScores();
     if (g.phase === 'over') { drawEnd(); if (!prev || prev.phase !== 'over') setTimeout(() => { if (inMP() && mp.g.phase === 'over') A.openOverlay('end'); }, 500); }
   }
@@ -257,8 +257,8 @@
   function renderScores() {
     const top = Math.max(...mp.g.players.map((p) => p.score));
     $('scores').innerHTML = mp.g.players.map((p) => {
-      const cls = ['score', p.id === mp.you && 'me', p.on === false && 'away', top > 0 && p.score === top && 'lead', p.id === mp.glow && 'glow'].filter(Boolean).join(' ');
-      return `<div class="${cls}" style="--pc:${p.color}"><i>${esc(initial(p))}</i><span>${esc(p.name)}</span><b>${p.score}</b></div>`;
+      const cls = ['score', p.id === mp.you && 'me', p.on === false && 'away', p.id === mp.glow && 'glow'].filter(Boolean).join(' ');
+      return `<div class="${cls}" style="--pc:${p.color}"><i>${esc(initial(p))}</i><span>${esc(p.name)}</span>${top > 0 && p.score === top ? '<svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>' : ''}<b>${p.score}</b></div>`;
     }).join('');
   }
 
@@ -310,7 +310,7 @@
   function refresh() {
     if (mp && mp.g) { renderRoom(); if (inMP()) { renderScores(); if (mp.g.phase === 'over') drawEnd(); } }
     drawJoin();
-    $('shareBtn').textContent = T(canShare ? 'share' : 'copyLink');
+    $('shareText').textContent = T(canShare ? 'share' : 'copyLink');
   }
 
   // Keep the screen on while in a room; the browser drops this whenever the tab is hidden.
@@ -420,10 +420,10 @@
   async function copyInvite() {
     if (!mp) return;
     try { await navigator.clipboard.writeText(inviteUrl()); } catch (e) { return; }
-    $('shareBtn').textContent = T('copied');
-    setTimeout(() => { $('shareBtn').textContent = T(canShare ? 'share' : 'copyLink'); }, 1500);
+    $('shareText').textContent = T('copied');
+    setTimeout(() => { $('shareText').textContent = T(canShare ? 'share' : 'copyLink'); }, 1500);
   }
-  $('shareBtn').addEventListener('click', () => { if (!mp) return; if (canShare) navigator.share({ title: 'Trine', url: inviteUrl() }).catch(() => {}); else copyInvite(); });
+  $('shareBtn').addEventListener('click', () => { if (!mp) return; if (canShare) navigator.share({ title: 'Set', url: inviteUrl() }).catch(() => {}); else copyInvite(); });
   $('roomCode').addEventListener('click', copyInvite);
   $('lobbyLeave').addEventListener('click', leave);
   $('leaveBtn').addEventListener('click', askLeave);

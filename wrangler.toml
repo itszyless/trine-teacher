@@ -1,4 +1,4 @@
-name = "trine-teacher"
+name = "play-set"
 pages_build_output_dir = "public"
 compatibility_date = "2025-10-01"
 
@@ -8,4 +8,4 @@ binding = "AI"
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "Room"
-script_name = "trine-rooms"
+script_name = "set-rooms"

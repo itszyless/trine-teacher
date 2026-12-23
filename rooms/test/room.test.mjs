@@ -8,10 +8,10 @@ const BASE = process.env.BASE || 'ws://localhost:8790';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 5 }, () => ABC[(Math.random() * 32) | 0]).join('');
 const cid = (k) => k[0] * 27 + k[1] * 9 + k[2] * 3 + k[3];
-const isTrio = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
+const isSet = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
 function pick(board, good) {
   for (const a of board) for (const b of board) for (const c of board)
-    if (cid(a) < cid(b) && cid(b) < cid(c) && isTrio(a, b, c) === good) return [a, b, c].map(cid);
+    if (cid(a) < cid(b) && cid(b) < cid(c) && isSet(a, b, c) === good) return [a, b, c].map(cid);
   return null;
 }
 
@@ -72,7 +72,7 @@ test('two players play a whole game and always see the same table', async () => 
   bye(ps);
 });
 
-test('when two players grab the same trio only the first scores', async () => {
+test('when two players grab the same set only the first scores', async () => {
   const ps = await table('Ann', 'Bo');
   await start(ps);
   const ids = pick(ps[0].g.board, true);

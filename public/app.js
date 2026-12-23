@@ -1,5 +1,5 @@
-/* Trine: find three cards that match. Game engine, table, log, teacher and settings.
-   Multiplayer lives in mp.js and talks to this file through window.Trine. */
+/* Set: find three cards that match. Game engine, table, log, teacher and settings.
+   Multiplayer lives in mp.js and talks to this file through window.SetGame. */
 (() => {
   'use strict';
 
@@ -10,8 +10,7 @@
     const q = params.get('lang');
     if (q && L[q]) return q;
     try { const s = localStorage.getItem('lang'); if (s && L[s]) return s; } catch (e) {}
-    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-    return L[nav] ? nav : 'en';
+    return 'en';
   })();
   const T = (key, vars) => {
     let s = (L[lang][key] ?? L.en[key] ?? key);
@@ -28,16 +27,16 @@
   const ALL = [];
   for (let n = 0; n < 3; n++) for (let c = 0; c < 3; c++) for (let s = 0; s < 3; s++) for (let f = 0; f < 3; f++) ALL.push([n, c, s, f]);
   const cid = (k) => k[0] * 27 + k[1] * 9 + k[2] * 3 + k[3];
-  const isTrio = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
+  const isSet = (a, b, c) => [0, 1, 2, 3].every((i) => (a[i] + b[i] + c[i]) % 3 === 0);
   const third = (a, b) => a.map((v, i) => (3 - ((v + b[i]) % 3)) % 3);
   const descEn = (k) => `${EN[0][k[0]]} ${EN[1][k[1]]} ${EN[3][k[3]]} ${EN[2][k[2]]}${k[0] ? 's' : ''}`;
   const desc = (k) => `${V(0, k[0])} · ${V(1, k[1])} · ${V(3, k[3])} · ${V(2, k[2])}`;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  function trios(cards) {
+  function sets(cards) {
     const out = [];
     for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) for (let k = j + 1; k < cards.length; k++)
-      if (isTrio(cards[i], cards[j], cards[k])) out.push([i, j, k]);
+      if (isSet(cards[i], cards[j], cards[k])) out.push([i, j, k]);
     return out;
   }
 
@@ -53,7 +52,7 @@
   const brokenLine = (a) => `${F(a.i)}: ${a.v.map((x) => V(a.i, x)).join(', ')}`;
 
   const settle = (board, ids, deck) => {
-    // Take a found trio off the table. New cards (or the last three on the table) drop into
+    // Take a found set off the table. New cards (or the last three on the table) drop into
     // the gaps, so no other card moves. Same as settle() in rooms/src/index.js.
     if (board.length <= 12 && deck.length) return board.map((k) => (ids.includes(cid(k)) ? deck.shift() : k));
     const keep = board.length - 3;
@@ -93,12 +92,12 @@
   const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>');
 
   // ---------- state ----------
-  let deck = [], board = [], sel = [], stats = { trios: 0, misses: 0 }, t0 = 0, tick, over = false, portrait = false, seen = new Set();
+  let deck = [], board = [], sel = [], stats = { sets: 0, misses: 0 }, t0 = 0, tick, over = false, portrait = false, seen = new Set();
   let events = [], chat = [], log = [], lastWrong = null;
   let gen = 0; // goes up whenever the table is replaced, so late timers and replies can tell they're stale
   let solo = false; // a solo game is on the table
   let pausedAt = 0;
-  const MP = () => window.Trine && window.Trine.mp; // set by mp.js
+  const MP = () => window.SetGame && window.SetGame.mp; // set by mp.js
   const inMP = () => !!(MP() && MP().active());
 
   // ---------- screens ----------
@@ -126,7 +125,7 @@
     solo = true; pausedAt = 0; locked = false;
     deck = shuffle(ALL.map((k) => k.slice()));
     board = deck.splice(0, 12);
-    sel = []; stats = { trios: 0, misses: 0 }; over = false;
+    sel = []; stats = { sets: 0, misses: 0 }; over = false;
     events = []; chat = []; log = []; lastWrong = null;
     seen = new Set();
     t0 = Date.now(); clearInterval(tick); tick = setInterval(updateTime, 1000);
@@ -140,12 +139,12 @@
   }
 
   function ensurePlayable() {
-    while (!trios(board).length && deck.length) {
+    while (!sets(board).length && deck.length) {
       board.push(...deck.splice(0, 3));
-      events.push(`No trio among ${board.length - 3} cards, dealt 3 more`);
+      events.push(`No set among ${board.length - 3} cards, dealt 3 more`);
       addLog({ t: 'note', k: 'dealt', v: { n: board.length - 3 } });
     }
-    if (!trios(board).length && !deck.length) endGame();
+    if (!sets(board).length && !deck.length) endGame();
   }
 
   // ---------- stats ----------
@@ -158,10 +157,10 @@
   function updateTime() {
     const e = elapsed();
     $('time').textContent = fmt(e);
-    $('avg').textContent = stats.trios ? fmt(Math.round(e / stats.trios)) : '–';
+    $('avg').textContent = stats.sets ? fmt(Math.round(e / stats.sets)) : '–';
   }
   function updateStats(bump) {
-    $('found').textContent = stats.trios;
+    $('found').textContent = stats.sets;
     $('misses').textContent = stats.misses;
     $('deckLeft').textContent = deckLeft();
     updateTime();
@@ -254,9 +253,9 @@
     const idx = sel.slice();
     const cs = idx.map((i) => board[i]);
     const nums = idx.map((i) => '#' + (i + 1)).join(', ');
-    if (isTrio(...cs)) {
-      stats.trios++;
-      events.push(`Found trio ${nums} (${analyseEn(cs)})`);
+    if (isSet(...cs)) {
+      stats.sets++;
+      events.push(`Found set ${nums} (${analyseEn(cs)})`);
       addLog({ t: 'move', cs, ok: true });
       idx.forEach((i) => { const el = cardEl(i); mark(el, false); el.classList.add('good'); });
       updateStats(['found', 'avg']);
@@ -275,7 +274,7 @@
       updateStats('misses');
       addLog({ t: 'move', cs, ok: false });
       toast(analyse(cs).filter((a) => a.kind === 'broken').map(brokenLine).join(' · '));
-      askAI(`I picked ${nums} and it was NOT a trio. The game already showed me which feature broke. Give me ONE short tip (max 15 words) to avoid this next time.`, { hidden: true, quiet: true });
+      askAI(`I picked ${nums} and it was NOT a set. The game already showed me which feature broke. Give me ONE short tip (max 15 words) to avoid this next time.`, { hidden: true, quiet: true });
       setTimeout(() => {
         if (g !== gen) return;
         idx.forEach((i) => { const el = cardEl(i); if (el) { el.classList.remove('bad'); mark(el, false); } });
@@ -316,10 +315,10 @@
 
   // ---------- AI ----------
   // The teacher explains moves already made. It is never told what is on the table, so it
-  // can't give away a trio even when asked.
+  // can't give away a set even when asked.
   function context() {
     const lines = [];
-    lines.push(`Time ${fmt(elapsed())} · trios found ${stats.trios} · avg time per trio ${stats.trios ? fmt(Math.round(elapsed() / stats.trios)) : 'n/a'} · misses ${stats.misses} · cards left in deck ${deck.length} · game ${over ? 'OVER' : 'in progress'}`);
+    lines.push(`Time ${fmt(elapsed())} · sets found ${stats.sets} · avg time per set ${stats.sets ? fmt(Math.round(elapsed() / stats.sets)) : 'n/a'} · misses ${stats.misses} · cards left in deck ${deck.length} · game ${over ? 'OVER' : 'in progress'}`);
     if (lastWrong) lines.push(`LAST WRONG PICK: ${lastWrong.map(descEn).join(' + ')}. Per feature: ${analyseEn(lastWrong)}.`);
     if (events.length) lines.push('RECENT EVENTS (oldest first): ' + events.slice(-14).join(' | '));
     return lines.join('\n');
@@ -411,17 +410,17 @@
   $('exBad').innerHTML = [[0, 0, 1, 0], [1, 0, 1, 0], [2, 1, 1, 0]].map(mini).join('');
 
   function drawEndStats() {
-    const acc = stats.trios + stats.misses ? Math.round((stats.trios / (stats.trios + stats.misses)) * 100) : 100;
+    const acc = stats.sets + stats.misses ? Math.round((stats.sets / (stats.sets + stats.misses)) * 100) : 100;
     $('endHead').textContent = T('endTitle');
     $('endStats').className = 'endstats';
-    $('endStats').innerHTML = [[T('trios'), stats.trios], [T('time'), fmt(elapsed())], [T('avg'), stats.trios ? fmt(Math.round(elapsed() / stats.trios)) : '–'], [T('accuracy'), acc + '%']]
+    $('endStats').innerHTML = [[T('sets'), stats.sets], [T('time'), fmt(elapsed())], [T('avg'), stats.sets ? fmt(Math.round(elapsed() / stats.sets)) : '–'], [T('accuracy'), acc + '%']]
       .map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('');
   }
   function endGame() {
     if (over) return;
     over = Date.now();
     clearInterval(tick);
-    events.push('Game over: deck empty, no trio left');
+    events.push('Game over: deck empty, no set left');
     drawEndStats();
     addLog({ t: 'note', k: 'over' });
     const g = gen;
@@ -429,9 +428,9 @@
   }
   $('againBtn').addEventListener('click', () => (MP() && MP().any() ? MP().again() : newGame()));
   $('reviewBtn').addEventListener('click', () => { closeOverlay('end'); if (narrow()) openChat(); askAI('The game just ended. Give me a short review (max 3 sentences): what went well, which feature tripped me up most, and one thing to practise.', { hidden: true }); });
-  $('newBtn').addEventListener('click', async () => { if (stats.trios + stats.misses === 0 || over || await confirmBox(T('confirmNew'), T('new'))) newGame(); });
+  $('newBtn').addEventListener('click', async () => { if (stats.sets + stats.misses === 0 || over || await confirmBox(T('confirmNew'), T('new'))) newGame(); });
 
-  // ---------- home: three cards that always form a trio ----------
+  // ---------- home: three cards that always form a set ----------
   let fan = [];
   function drawFan() {
     $('fan').innerHTML = fan.map((k) => `<div class="fcard">${cardSvg(k, true)}</div>`).join('');
@@ -481,7 +480,7 @@
   function syncTheme() {
     const cur = root.dataset.theme || 'auto';
     $('themeSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === cur));
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--felt').trim() || '#1d6b4f';
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--felt').trim() || '#ffffff';
   }
   $('themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', syncTheme);
@@ -496,7 +495,7 @@
   });
 
   // ---------- for mp.js ----------
-  window.Trine = {
+  window.SetGame = {
     $, T, esc, cid, card: (id) => ALL[id], addLog, openOverlay, closeOverlay, confirmBox, show, mark, firstRules,
     get board() { return board; },
     setBoard(cards, ids, st) {
