@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Trine: learn the find-three-cards game by playing" width="100%">
+  <img src="docs/home.webp" alt="Trine home screen: three cards that form a trio, with buttons to play solo or with friends" width="100%">
 </p>
 
 <p align="center">
@@ -9,11 +9,7 @@
 
 ---
 
-Trine is a trainer for the classic pattern game where you hunt for three cards that "match". You learn by playing: every pick is checked straight away, every wrong pick shows exactly which feature broke, and a built-in teacher answers questions about your move, the table, or the whole game.
-
-<p align="center">
-  <img src="docs/desktop-dark.png" alt="Trine in dark mode: the table, live stats and the move log" width="100%">
-</p>
+Trine is the classic pattern game where you hunt for three cards that "match". Play solo, with a teacher that explains every mistake, or live with friends, each on their own device.
 
 ## The rules in 30 seconds
 
@@ -30,77 +26,61 @@ A **trio** is three cards where, **for every feature**, the three cards are eith
 
 12 cards are dealt in three rows. If there's no trio on the table, three more come out. The game ends when the deck is empty and no trio is left.
 
-> **Tip:** any two cards have exactly one card that completes them. Trine shows you that card as soon as you pick two.
+> **Tip:** any two cards have exactly one card that completes them. Pick two, picture the third, then look for it.
 
 <p align="center">
-  <img src="docs/rules.png" alt="Rules screen with a valid and an invalid example" width="80%">
+  <img src="docs/rules.webp" alt="Rules screen with a valid and an invalid example" width="80%">
 </p>
 
 ## What it does
 
-- **Instant feedback.** Each pick in the log gets a four-cell strip (number, colour, shape, shading) marked *same*, *diff* or ✕, plus the exact values that broke it, e.g. `Colour: gold, red, gold`.
-- **A teacher that's watching.** After a wrong pick you get one short tip. Ask anything in the box: *"why was that wrong?"*, *"is there a trio with #4?"*, *"how am I doing?"*. It sees the whole game but won't spoil a trio unless you ask for the answer.
-- **Live stats.** Time, trios found, **Avg** (average time per trio, updating every second), misses, and cards left in the deck.
-- **Hints.** Highlights one card of a trio; press again for a second one.
-- **Real table layout.** Always full rows of three, like on a real table: 3×4, 3×5, 3×6.
-- **9 languages**, switched live in settings: English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski, Türkçe. The teacher replies in your language too.
-- **Light / dark / auto** theme, smooth animations, no scrolling, works on any screen size.
-
-<table>
-  <tr>
-    <td width="33%"><img src="docs/mobile.png" alt="Phone layout with two cards selected"></td>
-    <td width="33%"><img src="docs/mobile-log.png" alt="Phone layout with the move log open"></td>
-    <td width="33%"><img src="docs/settings.png" alt="Settings in German with language and theme options"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Phone · the card you still need</sub></td>
-    <td align="center"><sub>Phone · move log</sub></td>
-    <td align="center"><sub>Settings · live language switch</sub></td>
-  </tr>
-</table>
+- **No hints.** Nothing on screen points at a trio or tells you which card you're missing, in solo or multiplayer.
+- **Instant feedback.** Each solo pick is logged with its four features marked *same*, *different* or ✕, plus the exact values that broke it, e.g. `Colour: gold, red, gold`.
+- **A teacher.** After a wrong pick you get one short tip, and you can ask about your moves or the rules. It is never told what's on the table, so it can't give a trio away.
+- **Cards stay put.** When a trio is taken, new cards drop into the gaps. Nothing else moves while you're reaching for it.
+- **Any screen.** Phone, tablet or desktop, upright or sideways, without scrolling the table. Light, dark or automatic.
+- **9 languages**, switched live: English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski, Türkçe.
 
 <p align="center">
-  <img src="docs/desktop-light.png" alt="Light mode with hint highlights" width="100%">
+  <img src="docs/solo.webp" alt="Solo game with two cards picked and the move log" width="100%">
 </p>
 
 ## Multiplayer
 
-Play the same table live with up to 6 friends.
+2 to 6 players, each on their own device, on the same table. No account.
 
-1. Press **Multiplayer**, type your name and **Host a game**. You get a 5-letter code (click it to copy an invite link).
-2. Friends press **Multiplayer**, enter the code and **Join**, or just open the link.
-3. Once at least 2 players are in, the host presses **Start game**.
+1. Press **Play with friends**, type your name and **Host a game**.
+2. Friends scan the QR code, open the invite link, or type the 5-letter code.
+3. The host presses **Start game** once two players are in. Others can still join later.
 
-Everyone sees the same cards at the same moment. Each player has a colour: their mouse pointer shows up on everyone's screen, and the cards they're holding get an outline in their colour, stacked when several players pick the same card. The first player to complete a trio scores it. Scores sit under the table and in the side panel, and the end screen ranks everyone. The host can start a rematch with the same room.
-
-Multiplayer is the real game: no hints, no teacher, and no "card you still need" helper.
+The first player to complete a trio scores it. The cards someone is holding get a ring and badge in their colour, and mouse pointers show up on everyone's screen.
 
 <p align="center">
-  <img src="docs/mp-game.png" alt="Multiplayer: four players, coloured cursors and selection outlines, live scores" width="100%">
+  <img src="docs/multiplayer.webp" alt="Multiplayer: three players, live scores, coloured rings on held cards" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="60%"><img src="docs/mp-lobby.png" alt="Multiplayer lobby with room code and players"></td>
-    <td width="40%"><img src="docs/mp-mobile.png" alt="Multiplayer on a phone"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Lobby · share the code, host starts</sub></td>
-    <td align="center"><sub>Phone · same table, live</sub></td>
+    <td width="52%"><img src="docs/room.webp" alt="Waiting room with room code, QR code and players"></td>
+    <td width="16%"><img src="docs/phone-home.webp" alt="Home screen on a phone"></td>
+    <td width="16%"><img src="docs/phone-multiplayer.webp" alt="Multiplayer on a phone"></td>
+    <td width="16%"><img src="docs/phone-dark.webp" alt="Dark theme on a phone, in German"></td>
   </tr>
 </table>
 
-Rooms run on a **Cloudflare Durable Object** (one per room code) in the `rooms/` worker. The server owns the deck and checks every trio, so all players stay in sync and nobody can fake a score. Cursor positions are sent relative to the card under the mouse, so they land on the right card even when two screens lay the table out differently.
+**Dropped connections.** Lock your phone, reload or lose wifi and you come back to the same seat and score; seats are kept for 10 minutes. If the host is gone for 20 seconds someone else can start games, and the host gets the role back on return. Seats belong to a browser tab, so two tabs are two players.
+
+**How it works.** Each room is a **Cloudflare Durable Object** in the `rooms/` worker. It owns the deck and checks every trio, so players stay in sync and nobody can fake a score. The game is stored, so rooms also survive the server restarting.
 
 ## How the teacher works
 
 ```
 browser ──POST /api/teach──▶ Cloudflare Pages Function ──▶ Workers AI (Llama 3.3 70B)
    │                                                     └─▶ fallback: Pollinations (free, keyless)
-   └─ game engine computes every fact: valid trios, broken features, the completing card
+   └─ game engine computes every fact: which features matched, which one broke
 ```
 
-Language models are bad at counting features, so they never have to: the game engine works out every fact and sends it with your question, and the model only phrases the explanation. If the AI is unreachable, the game keeps working and the log still shows exactly what broke.
+Language models are bad at counting features, so they never have to: the game engine works out what each pick got right and wrong and sends that with your question, and the model only phrases the explanation. If the AI is unreachable, the game keeps working and the log still shows exactly what broke.
 
 Everything runs on free tiers. There are no API keys in the browser and nothing to sign up for.
 
@@ -113,11 +93,13 @@ public/
   app.js            game engine, rendering, log, settings
   mp.js             multiplayer client: lobby, live sync, cursors
   i18n.js           translations (add a language here)
+  fonts/, vendor/   Gabarito (OFL) and qrcode-generator (MIT), served locally
 functions/api/
   teach.js          AI endpoint (Cloudflare Pages Function)
   room/[code].js    forwards room WebSockets to the Durable Object
 rooms/
-  src/index.js      Room Durable Object: deck, picks, scores
+  src/index.js      Room Durable Object: deck, picks, scores, seats
+  test/             plays whole games against a running server
   wrangler.toml     worker config
 wrangler.toml       Pages config: Workers AI + Durable Object bindings
 ```
@@ -130,11 +112,13 @@ npx wrangler pages dev
 
 Open http://localhost:8788. The AI endpoint uses your Cloudflare account's Workers AI binding, even locally.
 
-URL options: `?lang=de`, `?theme=dark`, `?demo` (skips the rules screen) and `?room=CODE` (opens the join screen).
+URL options: `?lang=de`, `?theme=dark`, `?demo` (doesn't show the rules on first play) and `?room=CODE` (opens the join screen).
 
-To test multiplayer locally, run the rooms worker with the site's files: `cd rooms && npx wrangler dev --assets ../public`. That serves the game and the rooms on one port (the AI teacher isn't available there).
+To test multiplayer locally, run the rooms worker with the site's files: `cd rooms && npx wrangler dev --assets ../public`. That serves the game and the rooms on one port (the AI teacher isn't available there). With it running on port 8790 (`--port 8790`), `node --test rooms/test/room.test.mjs` tests the server.
 
 ## Deploy
+
+Deploy the room server first: the site expects it to be up to date.
 
 ```sh
 cd rooms && npx wrangler deploy && cd ..                                     # room server
