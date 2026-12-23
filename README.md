@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/home.webp" alt="Trine home screen: three cards that form a trio, with buttons to play solo or with friends" width="100%">
+  <img src="docs/home.webp" alt="Set home screen: three cards that form a set, with buttons to play solo or with friends" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://trine-teacher.pages.dev"><b>Play it → trine-teacher.pages.dev</b></a>
+  <a href="https://play-set.pages.dev"><b>Play it → play-set.pages.dev</b></a>
   &nbsp;·&nbsp; free &nbsp;·&nbsp; no sign-up &nbsp;·&nbsp; multiplayer up to 6 &nbsp;·&nbsp; 9 languages &nbsp;·&nbsp; phone, tablet, desktop
 </p>
 
 ---
 
-Trine is the classic pattern game where you hunt for three cards that "match". Play solo, with a teacher that explains every mistake, or live with friends, each on their own device.
+Set is the classic pattern game where you hunt for three cards that "match". Play solo, with a teacher that explains every mistake, or live with friends, each on their own device.
 
 ## The rules in 30 seconds
 
@@ -22,9 +22,9 @@ Trine is the classic pattern game where you hunt for three cards that "match". P
 | Shape | circle · triangle · square |
 | Shading | solid · striped · empty |
 
-A **trio** is three cards where, **for every feature**, the three cards are either **all the same** or **all different**. If two match and one doesn't, on any feature, it's not a trio.
+A **set** is three cards where, **for every feature**, the three cards are either **all the same** or **all different**. If two match and one doesn't, on any feature, it's not a set.
 
-12 cards are dealt in three rows. If there's no trio on the table, three more come out. The game ends when the deck is empty and no trio is left.
+12 cards are dealt in three rows. If there's no set on the table, three more come out. The game ends when the deck is empty and no set is left.
 
 > **Tip:** any two cards have exactly one card that completes them. Pick two, picture the third, then look for it.
 
@@ -34,10 +34,10 @@ A **trio** is three cards where, **for every feature**, the three cards are eith
 
 ## What it does
 
-- **No hints.** Nothing on screen points at a trio or tells you which card you're missing, in solo or multiplayer.
+- **No hints.** Nothing on screen points at a set or tells you which card you're missing, in solo or multiplayer.
 - **Instant feedback.** Each solo pick is logged with its four features marked *same*, *different* or ✕, plus the exact values that broke it, e.g. `Colour: gold, red, gold`.
-- **A teacher.** After a wrong pick you get one short tip, and you can ask about your moves or the rules. It is never told what's on the table, so it can't give a trio away.
-- **Cards stay put.** When a trio is taken, new cards drop into the gaps. Nothing else moves while you're reaching for it.
+- **A teacher.** After a wrong pick you get one short tip, and you can ask about your moves or the rules. It is never told what's on the table, so it can't give a set away.
+- **Cards stay put.** When a set is taken, new cards drop into the gaps. Nothing else moves while you're reaching for it.
 - **Any screen.** Phone, tablet or desktop, upright or sideways, without scrolling the table. Light, dark or automatic.
 - **9 languages**, switched live: English, Deutsch, Español, Français, Italiano, Português, Nederlands, Polski, Türkçe.
 
@@ -53,7 +53,7 @@ A **trio** is three cards where, **for every feature**, the three cards are eith
 2. Friends scan the QR code, open the invite link, or type the 5-letter code.
 3. The host presses **Start game** once two players are in. Others can still join later.
 
-The first player to complete a trio scores it. The cards someone is holding get a ring and badge in their colour, and mouse pointers show up on everyone's screen.
+The first player to complete a set scores it. The cards someone is holding get a ring and badge in their colour, and mouse pointers show up on everyone's screen.
 
 <p align="center">
   <img src="docs/multiplayer.webp" alt="Multiplayer: three players, live scores, coloured rings on held cards" width="100%">
@@ -70,7 +70,7 @@ The first player to complete a trio scores it. The cards someone is holding get 
 
 **Dropped connections.** Lock your phone, reload or lose wifi and you come back to the same seat and score; seats are kept for 10 minutes. If the host is gone for 20 seconds someone else can start games, and the host gets the role back on return. Seats belong to a browser tab, so two tabs are two players.
 
-**How it works.** Each room is a **Cloudflare Durable Object** in the `rooms/` worker. It owns the deck and checks every trio, so players stay in sync and nobody can fake a score. The game is stored, so rooms also survive the server restarting.
+**How it works.** Each room is a **Cloudflare Durable Object** in the `rooms/` worker. It owns the deck and checks every set, so players stay in sync and nobody can fake a score. The game is stored, so rooms also survive the server restarting.
 
 ## How the teacher works
 
@@ -122,7 +122,7 @@ Deploy the room server first: the site expects it to be up to date.
 
 ```sh
 cd rooms && npx wrangler deploy && cd ..                                     # room server
-npx wrangler pages project create trine-teacher --production-branch main   # once
+npx wrangler pages project create play-set --production-branch main   # once
 npx wrangler pages deploy
 ```
 

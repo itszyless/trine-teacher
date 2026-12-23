@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trine: find three cards that match</title>
+<title>Set: find three cards that match</title>
 <meta name="description" content="A fast card game about spotting patterns. Play solo with a teacher that explains your mistakes, or live with up to 6 friends on their own devices. No account needed.">
 <meta name="theme-color" content="#1d6b4f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,12 +30,12 @@
 <header class="top">
   <button class="brand" id="homeBtn" data-tt="home">
     <svg class="logo" viewBox="0 0 24 30" aria-hidden="true"><rect width="24" height="30" rx="4" fill="#fff"/><circle cx="12" cy="7" r="3.4" fill="#df342c"/><path d="M12 11.6l3.8 6.6H8.2z" fill="#2a52d6"/><rect x="8.8" y="20.4" width="6.4" height="6.4" fill="#e39a00"/></svg>
-    <span class="name">Trine</span>
+    <span class="name">Set</span>
   </button>
 
   <div class="stats game-only">
     <div class="stat"><b id="time">0:00</b><span data-t="time"></span></div>
-    <div class="stat solo-only"><b id="found">0</b><span data-t="trios"></span></div>
+    <div class="stat solo-only"><b id="found">0</b><span data-t="sets"></span></div>
     <div class="stat solo-only"><b id="avg">–</b><span data-t="avg"></span></div>
     <div class="stat solo-only"><b id="misses">0</b><span data-t="misses"></span></div>
     <div class="stat"><b id="deckLeft">81</b><span data-t="deck"></span></div>
@@ -64,7 +64,7 @@
 <!-- home -->
 <main class="home" id="home">
   <div class="intro">
-    <h1>Trine</h1>
+    <h1>Set</h1>
     <p data-t="tagline"></p>
     <div class="choices">
       <button class="btn primary big" id="soloBtn" data-t="solo"></button>
@@ -134,7 +134,7 @@
     <h2 data-t="rulesTitle"></h2>
     <p data-th="rulesIntro"></p>
     <ul class="feat" id="featList"></ul>
-    <p data-th="rulesTrio"></p>
+    <p data-th="rulesSet"></p>
     <div class="examples">
       <div><div class="ex" id="exGood"></div><small data-t="exGood"></small></div>
       <div><div class="ex" id="exBad"></div><small data-t="exBad"></small></div>
