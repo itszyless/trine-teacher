@@ -7,7 +7,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 
-const COLORS = ['#7c3aed', '#ea580c', '#0d8a8a', '#db2777', '#3f3f46', '#4d7c0f'];
+const COLORS = ['#7c3aed', '#ea580c', '#0284c7', '#db2777', '#3f3f46', '#92400e'];
 const MAX_PLAYERS = 6;
 const SEAT_MS = 10 * 60_000; // how long a disconnected player keeps their seat
 const HOST_MS = 20_000; // how long the host may be gone before someone else can start games

@@ -10,8 +10,7 @@
     const q = params.get('lang');
     if (q && L[q]) return q;
     try { const s = localStorage.getItem('lang'); if (s && L[s]) return s; } catch (e) {}
-    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-    return L[nav] ? nav : 'en';
+    return 'en';
   })();
   const T = (key, vars) => {
     let s = (L[lang][key] ?? L.en[key] ?? key);
@@ -481,7 +480,7 @@
   function syncTheme() {
     const cur = root.dataset.theme || 'auto';
     $('themeSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === cur));
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--felt').trim() || '#1d6b4f';
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--felt').trim() || '#ffffff';
   }
   $('themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', syncTheme);
